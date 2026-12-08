@@ -20,3 +20,6 @@ backend/uploads/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Local deployment keys — never commit
+deploy.env
