@@ -74,7 +74,7 @@ function Checkout() {
       {field('phone', 'Mobile number')}
       <div className="space-y-2">
         <div className="text-sm font-semibold">Payment</div>
-        {[['COD', 'Cash on delivery'], ['PREPAID', 'Pay online — UPI, cards, netbanking, wallets']].map(([v, l]) => (
+        {[['COD', 'Cash on delivery'], ['PREPAID', 'Pay online â€” UPI, cards, netbanking, wallets']].map(([v, l]) => (
           <label key={v} className="flex items-center gap-2 text-sm">
             <input type="radio" checked={f.paymentMode === v} onChange={() => setF({ ...f, paymentMode: v })} /> {l}
           </label>
