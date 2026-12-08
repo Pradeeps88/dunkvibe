@@ -1,0 +1,39 @@
+# Render Blueprint: Dashboard > New > Blueprint > pick this repo.
+# Fill in the "sync: false" values when Render asks.
+services:
+  - type: web
+    name: dunkvibe-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    region: singapore
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start:render
+    healthCheckPath: /api/site
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "20"
+      - key: DATABASE_URL          # Neon Postgres connection string (postgresql://...)
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      - key: CORS_ORIGIN           # your Vercel URL, e.g. https://dunkvibe.vercel.app
+        sync: false
+      - key: CLOUDINARY_URL        # cloudinary://API_KEY:API_SECRET@CLOUD_NAME
+        sync: false
+      - key: MAIL_PROVIDER
+        value: smtp
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS             # Gmail App Password
+        sync: false
+      - key: MAIL_FROM
+        sync: false

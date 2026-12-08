@@ -56,3 +56,15 @@ Configure in `backend/.env`:
 | `MAIL_FROM` | `DUNK VIBE <you@gmail.com>` | `DUNK VIBE <no-reply@yourdomain.com>` |
 
 With `MAIL_PROVIDER="console"` (default) no email is sent: the code is printed in the API log and shown on the page (development only; never returned when `NODE_ENV=production`).
+
+## Deploy (free tiers to start)
+| Part | Service | Notes |
+|---|---|---|
+| Database | [Neon](https://neon.tech) Postgres | Copy the connection string (`postgresql://…?sslmode=require`) |
+| Images | [Cloudinary](https://cloudinary.com) | Copy the "API environment variable" (`cloudinary://…`) |
+| Backend API | [Render](https://render.com) | **New → Blueprint →** this repo. Uses `render.yaml` (root dir `backend`). |
+| Website | [Vercel](https://vercel.com) | **Root Directory = `frontend`**, env `NEXT_PUBLIC_API_URL=https://<render-app>.onrender.com/api` |
+
+The backend picks PostgreSQL automatically when `DATABASE_URL` starts with `postgres`, creates tables and seeds the
+catalogue on first start (`npm run start:render`). After Vercel gives you a URL, set `CORS_ORIGIN` on Render to it.
+Render's free plan sleeps after inactivity (first request can take ~50 s); Vercel Hobby is for non-commercial use.

@@ -3,13 +3,16 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "nest build",
+    "build": "node prisma/select-provider.js && prisma generate && nest build",
     "start": "nest start",
     "dev": "nest start --watch",
     "start:prod": "node dist/main",
-    "db:push": "prisma db push",
-    "db:seed": "ts-node prisma/seed.ts && ts-node prisma/apply-images.ts && ts-node prisma/seed-masters.ts",
-    "setup": "prisma db push && ts-node prisma/seed.ts && ts-node prisma/apply-images.ts && ts-node prisma/seed-masters.ts"
+    "db:push": "node prisma/select-provider.js && prisma db push",
+    "db:seed": "npm run seed:all",
+    "setup": "node prisma/select-provider.js && prisma db push && npm run seed:all",
+    "prisma:provider": "node prisma/select-provider.js",
+    "seed:all": "ts-node prisma/seed.ts && ts-node prisma/apply-images.ts && ts-node prisma/seed-masters.ts",
+    "start:render": "node prisma/select-provider.js && prisma db push --skip-generate && npm run seed:all && node dist/main"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.4",
@@ -38,8 +41,12 @@
     "@types/node": "^20.16.0",
     "@types/nodemailer": "^8.0.2",
     "@types/passport-jwt": "^4.0.1",
+    "dotenv": "^18.0.10",
     "prisma": "^5.22.0",
     "ts-node": "^10.9.2",
     "typescript": "^5.6.2"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
