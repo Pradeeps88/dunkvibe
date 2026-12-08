@@ -1,0 +1,168 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { api, Category, imgUrl, Product } from '@/lib/api';
+import ProductCard, { ProductSkeleton } from '@/components/ProductCard';
+import Reveal from '@/components/Reveal';
+import { ArrowIcon, ReturnIcon, ShieldIcon, StarIcon, TruckIcon } from '@/components/Icons';
+
+function Heading({ eyebrow, title, href }: { eyebrow: string; title: string; href?: string }) {
+  return (
+    <Reveal className="flex items-end justify-between gap-4">
+      <div>
+        <p className="text-[11px] font-medium uppercase tracking-[0.35em] text-brand-accent">{eyebrow}</p>
+        <h2 className="mt-4 font-display text-4xl md:text-6xl">{title}</h2>
+      </div>
+      {href && <Link href={href} className="link-underline group flex shrink-0 items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em]">View all <ArrowIcon className="transition group-hover:translate-x-1" /></Link>}
+    </Reveal>
+  );
+}
+
+function Grid({ eyebrow, title, items }: { eyebrow: string; title: string; items: Product[] | null }) {
+  return (
+    <section className="mx-auto max-w-7xl px-4 py-16 md:px-6 md:py-24">
+      <Heading eyebrow={eyebrow} title={title} href="/shop" />
+      <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:mt-14 md:grid-cols-4 md:gap-x-6">
+        {items ? items.map((p, i) => <Reveal key={p.id} delay={(i % 4) * 100}><ProductCard p={p} /></Reveal>)
+          : Array.from({ length: 4 }).map((_, i) => <ProductSkeleton key={i} />)}
+      </div>
+    </section>
+  );
+}
+
+export default function Home() {
+  const [featured, setFeatured] = useState<Product[] | null>(null);
+  const [latest, setLatest] = useState<Product[] | null>(null);
+  const [cats, setCats] = useState<Category[]>([]);
+  const [site, setSite] = useState<Record<string, string>>({ hero: '/editorial/hero.jpg', story: '/editorial/story.jpg', lookbook: '/editorial/flatlay.jpg' });
+  useEffect(() => {
+    api('/site').then(setSite).catch(() => {});
+    api('/products?featured=true&limit=4').then((r) => setFeatured(r.items)).catch(() => setFeatured([]));
+    api('/products?limit=8').then((r) => setLatest(r.items)).catch(() => setLatest([]));
+    api('/categories').then(setCats).catch(() => {});
+  }, []);
+
+  return (
+    <>
+      {/* HERO — full-bleed campaign */}
+      <section className="relative -mt-[72px] h-[100svh] min-h-[620px] overflow-hidden bg-neutral-900 text-white">
+        <img src={imgUrl(site.hero)} alt="DUNK VIBES collection" className="kenburns absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/20 to-black/70" />
+        <div className="relative flex h-full flex-col items-center justify-center px-4 text-center">
+          <p className="animate-fade-up text-[10px] font-light uppercase tracking-[0.5em] text-white/80 [animation-delay:300ms]">Autumn · Winter 2026</p>
+          <h1 className="mt-6 font-display text-6xl leading-[0.95] md:text-8xl lg:text-[9rem]">
+            <span className="block overflow-hidden"><span className="line-up [animation-delay:400ms]">The Quiet</span></span>
+            <span className="block overflow-hidden"><span className="line-up italic [animation-delay:600ms]">Edit.</span></span>
+          </h1>
+          <p className="mt-8 max-w-md animate-fade-up font-light leading-relaxed text-white/80 [animation-delay:900ms]">
+            Considered essentials in heavyweight cotton. Designed to be lived in.
+          </p>
+          <div className="mt-10 flex animate-fade-up flex-wrap justify-center gap-3 [animation-delay:1100ms]">
+            <Link href="/shop" className="btn bg-white text-black hover:bg-neutral-200">Shop the collection</Link>
+            <Link href="/shop?category=oversized-t-shirts" className="btn-outline border-white/60">Oversized tees</Link>
+          </div>
+        </div>
+        <div className="absolute bottom-8 left-1/2 flex -translate-x-1/2 animate-fade-in flex-col items-center gap-3 text-[10px] uppercase tracking-[0.4em] text-white/60 [animation-delay:1600ms]">
+          Scroll
+          <span className="relative h-12 w-px overflow-hidden bg-white/20"><span className="absolute inset-x-0 top-0 h-1/2 animate-[scrollline_2s_ease-in-out_infinite] bg-white" /></span>
+        </div>
+      </section>
+
+      {/* VALUE STRIP — understated */}
+      <section className="border-b border-neutral-200">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 divide-neutral-200 px-4 md:grid-cols-4 md:divide-x md:px-6">
+          {[[TruckIcon, 'Complimentary shipping', 'On orders above ₹999'], [ReturnIcon, '7-day returns', 'Effortless exchanges'], [ShieldIcon, 'Secure checkout', 'COD & online payments'], [StarIcon, 'Premium fabrics', '240 GSM combed cotton']].map(([I, t, d], i) => {
+            const Icon = I as any;
+            return (
+              <Reveal key={t as string} delay={i * 80}>
+                <div className="flex items-center gap-4 py-6 md:justify-center md:px-4">
+                  <Icon className="shrink-0 text-brand-accent" width="24" height="24" strokeWidth="1.3" />
+                  <div><div className="text-sm font-semibold">{t as string}</div><div className="text-xs text-neutral-500">{d as string}</div></div>
+                </div>
+              </Reveal>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* CATEGORIES */}
+      <section className="mx-auto max-w-7xl px-4 py-16 md:px-6 md:py-24">
+        <Heading eyebrow="Explore" title="Shop by category" />
+        <div className="mt-10 grid grid-cols-2 gap-3 md:mt-14 md:grid-cols-4 md:gap-5">
+          {cats.map((c, i) => (
+            <Reveal key={c.id} delay={i * 100}>
+              <Link href={`/shop?category=${c.slug}`} className="group relative block aspect-[3/4] overflow-hidden bg-neutral-200">
+                {c.products?.[0]?.imageUrl && (
+                  <img src={imgUrl(c.products[0].imageUrl)} alt={c.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-105" />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/5 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-5 text-white md:p-6">
+                  <div className="text-[10px] uppercase tracking-[0.3em] text-white/70">{c._count?.products} styles</div>
+                  <div className="mt-1 font-display text-2xl md:text-3xl">{c.name}</div>
+                  <div className="mt-3 h-px w-8 bg-white/80 transition-all duration-700 group-hover:w-full" />
+                </div>
+              </Link>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      <div className="bg-brand-cream"><Grid eyebrow="Most loved" title="Bestsellers" items={featured} /></div>
+
+      {/* EDITORIAL STORY */}
+      <section className="mx-auto max-w-7xl px-4 py-20 md:px-6 md:py-32">
+        <div className="grid items-center gap-12 md:grid-cols-12 md:gap-16">
+          <Reveal className="md:col-span-6">
+            <div className="group relative overflow-hidden bg-neutral-200">
+              <img src={imgUrl(site.story)} alt="DUNK VIBES streetwear" loading="lazy" className="aspect-[4/5] w-full object-cover transition-transform duration-[2000ms] ease-out group-hover:scale-105" />
+            </div>
+          </Reveal>
+          <Reveal delay={150} className="md:col-span-5 md:col-start-8">
+            <p className="text-[10px] font-medium uppercase tracking-[0.4em] text-brand-accent">The DUNK VIBES standard</p>
+            <h3 className="mt-6 font-display text-5xl leading-[1.05] md:text-6xl">Less noise.<br /><em>Better basics.</em></h3>
+            <p className="mt-8 max-w-md font-light leading-relaxed text-neutral-600">
+              Every piece begins with fabric. Dense, long-staple cotton, pre-shrunk and cut into relaxed silhouettes that hold their shape — wash after wash, season after season.
+            </p>
+            <dl className="mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-neutral-200 pt-8">
+              {[['240', 'GSM cotton'], ['7', 'Day returns'], ['100%', 'Made in India']].map(([n, l]) => (
+                <div key={l}><dt className="font-display text-4xl">{n}</dt><dd className="mt-1 text-[10px] uppercase tracking-[0.2em] text-neutral-500">{l}</dd></div>
+              ))}
+            </dl>
+            <Link href="/shop" className="link-underline mt-12 inline-flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.25em]">Discover the collection <ArrowIcon /></Link>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* LOOKBOOK BANNER */}
+      <section className="relative h-[70vh] min-h-[460px] overflow-hidden">
+        <Reveal className="absolute inset-0"><img src={imgUrl(site.lookbook)} alt="Lookbook" loading="lazy" className="h-full w-full object-cover" /></Reveal>
+        <div className="absolute inset-0 bg-black/30" />
+        <div className="relative flex h-full items-center justify-center px-4 text-center text-white">
+          <Reveal>
+            <p className="text-[10px] uppercase tracking-[0.5em] text-white/80">Lookbook</p>
+            <h3 className="mt-5 font-display text-5xl md:text-7xl"><em>Everyday,</em> elevated.</h3>
+            <Link href="/shop" className="btn mt-10 bg-white text-black hover:bg-neutral-200">Shop the look</Link>
+          </Reveal>
+        </div>
+      </section>
+
+      <Grid eyebrow="Just in" title="New arrivals" items={latest} />
+
+      {/* NEWSLETTER */}
+      <section className="bg-brand text-white">
+        <div className="mx-auto max-w-3xl px-4 py-20 text-center md:py-28">
+          <Reveal>
+            <p className="text-[11px] uppercase tracking-[0.4em] text-brand-accent">Members club</p>
+            <h3 className="mt-5 font-display text-4xl md:text-6xl">First access. <em>Quiet offers.</em></h3>
+            <p className="mx-auto mt-4 max-w-md text-neutral-400">Join for early access to new collections and 10% off your first order.</p>
+            <form onSubmit={(e) => { e.preventDefault(); (e.currentTarget as HTMLFormElement).reset(); alert('Thank you for subscribing.'); }}
+              className="mx-auto mt-10 flex max-w-md border-b border-white/30 focus-within:border-white">
+              <input type="email" required placeholder="Email address" className="flex-1 bg-transparent py-3 text-sm outline-none placeholder:text-neutral-500" />
+              <button className="text-xs font-semibold uppercase tracking-[0.2em] transition hover:text-brand-accent">Subscribe →</button>
+            </form>
+          </Reveal>
+        </div>
+      </section>
+    </>
+  );
+}

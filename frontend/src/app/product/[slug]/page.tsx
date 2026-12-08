@@ -1,0 +1,119 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { api, inr, Product } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { useToast } from '@/components/Toast';
+import ProductImage from '@/components/ProductImage';
+import ProductCard from '@/components/ProductCard';
+import Reveal from '@/components/Reveal';
+import { BagIcon, ReturnIcon, ShieldIcon, TruckIcon } from '@/components/Icons';
+
+export default function ProductPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const { user, refreshCart } = useAuth();
+  const toast = useToast();
+  const router = useRouter();
+  const preSize = useSearchParams().get('size') ?? '';
+  const [p, setP] = useState<Product | null>(null);
+  const [related, setRelated] = useState<Product[]>([]);
+  const [err, setErr] = useState('');
+  const [size, setSize] = useState('');
+  const [shake, setShake] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState(0);
+
+  useEffect(() => {
+    api<Product>(`/products/${slug}`).then((x) => {
+      setP(x);
+      if (preSize && x.variants.some((v) => v.size === preSize && v.stock > 0)) setSize(preSize);
+      api(`/products?category=${x.category.slug}&limit=5`).then((r) => setRelated(r.items.filter((i: Product) => i.id !== x.id).slice(0, 4)));
+    }).catch((e) => setErr(e.message));
+  }, [slug, preSize]);
+
+  if (err) return <div className="p-20 text-center"><p className="text-lg">{err}</p><Link href="/shop" className="btn mt-6">Back to shop</Link></div>;
+  if (!p) return (
+    <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 md:grid-cols-2"><div className="skeleton aspect-[3/4]" />
+      <div className="space-y-4"><div className="skeleton h-4 w-1/4" /><div className="skeleton h-10 w-3/4" /><div className="skeleton h-8 w-1/3" /><div className="skeleton h-12 w-full" /></div></div>
+  );
+  const v = p.variants.find((x) => x.size === size);
+  const off = Math.round(((p.mrp - p.price) / p.mrp) * 100);
+
+  async function add() {
+    if (!user) return router.push('/login');
+    if (user.role !== 'CUSTOMER') return toast('Only customer accounts can shop', 'err');
+    if (!v) { setShake(true); setTimeout(() => setShake(false), 500); return toast('Please select a size', 'err'); }
+    setBusy(true);
+    try {
+      const cart = await api<any[]>('/cart');
+      const existing = cart.find((c) => c.variantId === v.id)?.quantity ?? 0;
+      await api('/cart', { method: 'POST', body: JSON.stringify({ variantId: v.id, quantity: existing + 1 }) });
+      refreshCart(); toast(`${p!.name} (${v.size}) added to cart`);
+    } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(false); }
+  }
+
+  return (
+    <>
+      <div className="mx-auto max-w-7xl px-4 pt-6 text-xs text-neutral-500 md:px-6">
+        <Link href="/" className="hover:text-black">Home</Link> / <Link href={`/shop?category=${p.category.slug}`} className="hover:text-black">{p.category.name}</Link> / <span className="text-black">{p.name}</span>
+      </div>
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-6 md:grid-cols-2 md:gap-14 md:px-6">
+        <div className="animate-fade-in md:sticky md:top-28 md:self-start">
+          <div className="group overflow-hidden rounded-3xl"><ProductImage p={p} className="transition duration-700 group-hover:scale-105" /></div>
+        </div>
+        <div className="animate-fade-up pb-24 md:pb-0">
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-brand-accent">{p.category.name}</p>
+          <h1 className="mt-2 font-display text-3xl leading-tight md:text-5xl">{p.name}</h1>
+          <div className="mt-3 flex items-center gap-1 text-sm"><span className="text-amber-500">★★★★★</span><span className="text-neutral-500">4.8 · 120+ reviews</span></div>
+          <div className="mt-5 flex items-baseline gap-3">
+            <span className="text-3xl font-bold">{inr(p.price)}</span>
+            <span className="text-lg text-neutral-400 line-through">{inr(p.mrp)}</span>
+            <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-bold text-green-700">SAVE {off}%</span>
+          </div>
+          <p className="mt-1 text-xs text-neutral-500">Inclusive of all taxes</p>
+
+          <div className="mt-8">
+            <div className="mb-3 flex justify-between text-sm"><span className="font-semibold">Select size</span><button className="text-neutral-500 underline">Size guide</button></div>
+            <div className={`flex flex-wrap gap-2 ${shake ? 'animate-[pop_.4s]' : ''}`}>
+              {p.variants.map((x) => (
+                <button key={x.id} disabled={x.stock === 0} onClick={() => setSize(x.size)}
+                  className={`h-12 min-w-12 rounded-xl border-2 px-3 text-sm font-bold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-30 ${size === x.size ? 'scale-105 border-black bg-black text-white shadow-lg' : 'border-neutral-200 hover:border-black'} ${shake && !size ? 'border-red-400' : ''}`}>
+                  {x.size}
+                </button>
+              ))}
+            </div>
+            <div className="mt-2 h-5 text-sm">{v && (v.stock <= 5 ? <span className="animate-fade-in font-semibold text-brand-accent">🔥 Hurry! Only {v.stock} left</span> : <span className="animate-fade-in text-green-600">✓ In stock</span>)}</div>
+          </div>
+
+          <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-white/95 p-3 backdrop-blur md:static md:mt-6 md:border-0 md:bg-transparent md:p-0">
+            <button onClick={add} disabled={busy} className="btn w-full py-4 text-base"><BagIcon /> {busy ? 'Adding…' : `Add to cart · ${inr(p.price)}`}</button>
+          </div>
+
+          <div className="mt-8 grid grid-cols-3 gap-2 text-center text-xs">
+            {[[TruckIcon, 'Free shipping ₹999+'], [ReturnIcon, '7-day returns'], [ShieldIcon, 'COD available']].map(([I, t]) => { const Icon = I as any; return (
+              <div key={t as string} className="rounded-2xl bg-neutral-50 p-3"><Icon className="mx-auto text-brand-accent" /><div className="mt-1 font-medium">{t as string}</div></div>
+            ); })}
+          </div>
+
+          <div className="mt-8">
+            <div className="flex gap-6 border-b">{['Details', 'Fabric & care', 'Shipping'].map((t, i) => (
+              <button key={t} onClick={() => setTab(i)} className={`-mb-px border-b-2 pb-3 text-sm font-semibold transition ${tab === i ? 'border-black' : 'border-transparent text-neutral-400'}`}>{t}</button>
+            ))}</div>
+            <div key={tab} className="animate-fade-in pt-4 text-sm leading-relaxed text-neutral-600">
+              {tab === 0 && <>{p.description}{(p.fabric || p.fit) && <ul className="mt-4 space-y-1">{p.fabric && <li><b className="text-neutral-900">Fabric:</b> {p.fabric}</li>}{p.fit && <li><b className="text-neutral-900">Fit:</b> {p.fit}</li>}</ul>}</>}
+              {tab === 1 && 'Premium combed cotton. Machine wash cold inside-out, do not bleach, tumble dry low, iron on reverse.'}
+              {tab === 2 && 'Dispatched within 24 hours. Delivered in 3–6 business days across India. Free shipping on orders above ₹999.'}
+            </div>
+          </div>
+        </div>
+      </div>
+      {related.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
+          <Reveal><h2 className="font-display text-3xl">You may also like</h2></Reveal>
+          <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 md:gap-x-6">{related.map((r, i) => <Reveal key={r.id} delay={i * 80}><ProductCard p={r} /></Reveal>)}</div>
+        </section>
+      )}
+    </>
+  );
+}

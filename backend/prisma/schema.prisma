@@ -1,0 +1,157 @@
+// For production switch provider to "postgresql" and set DATABASE_URL accordingly.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Role: CUSTOMER | STAFF | ADMIN
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  phone     String?  @unique
+  phoneVerified Boolean @default(false)
+  emailVerified Boolean @default(false)
+  passwordChangedAt DateTime?
+  role      String   @default("CUSTOMER")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  cart      CartItem[]
+  orders    Order[]
+  auditLogs AuditLog[]
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  slug      String    @unique
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  products Product[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String
+  price       Int      // in rupees
+  mrp         Int
+  color       String   @default("#1f2937")
+  imageUrl    String?
+  fabric      String?
+  fit         String?
+  isActive    Boolean  @default(true)
+  isFeatured  Boolean  @default(false)
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id])
+  variants    Variant[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Variant {
+  id        String @id @default(cuid())
+  productId String
+  size      String
+  stock     Int    @default(0)
+  sku       String @unique
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cartItems CartItem[]
+  orderItems OrderItem[]
+  @@unique([productId, size])
+}
+
+model CartItem {
+  id        String  @id @default(cuid())
+  userId    String
+  variantId String
+  quantity  Int
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  variant   Variant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  @@unique([userId, variantId])
+}
+
+// Status: PLACED | CONFIRMED | SHIPPED | DELIVERED | CANCELLED
+model Order {
+  id          String      @id @default(cuid())
+  orderNo     String      @unique
+  userId      String
+  status      String      @default("PLACED")
+  subtotal    Int
+  shipping    Int
+  total       Int
+  paymentMode String      @default("COD")
+  paymentStatus String    @default("NA") // NA (COD) | PENDING | PAID | FAILED
+  gatewayOrderId   String? @unique
+  gatewayPaymentId String?
+  address     String
+  city        String
+  pincode     String
+  phone       String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  user        User        @relation(fields: [userId], references: [id])
+  items       OrderItem[]
+}
+
+model OrderItem {
+  id          String  @id @default(cuid())
+  orderId     String
+  variantId   String
+  productName String
+  size        String
+  price       Int
+  quantity    Int
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant     Variant @relation(fields: [variantId], references: [id])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String
+  entity    String
+  entityId  String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+// Admin-editable website content (hero image, banners, etc.)
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// Generic master data for admin-managed dropdowns. type: SIZE | COLOR | FABRIC | FIT
+model MasterItem {
+  id        String   @id @default(cuid())
+  type      String
+  name      String
+  value     String?  // e.g. hex code for COLOR
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  @@unique([type, name])
+  @@index([type, sortOrder])
+}
+
+// One-time passwords sent by email (codes are stored hashed).
+model OtpCode {
+  id         String    @id @default(cuid())
+  email      String
+  codeHash   String
+  purpose    String    @default("REGISTER")
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+  @@index([email, purpose, createdAt])
+}

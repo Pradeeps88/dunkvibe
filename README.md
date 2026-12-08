@@ -1,0 +1,58 @@
+# DUNK VIBES — Clothing E‑commerce Platform
+
+Full-stack TypeScript platform with two separate portals: **Customer** and **Admin**.
+
+| Layer | Tech |
+|---|---|
+| Frontend | Next.js 14 (App Router), React 18, Tailwind CSS |
+| Backend API | NestJS 10 (modular, DI), class-validator DTOs |
+| Database | Prisma ORM — SQLite for dev, PostgreSQL for production |
+| Security | JWT auth, bcrypt (cost 12), role-based guards, Helmet, rate limiting, CORS, audit log |
+
+## Run locally
+```bash
+# 1. API  (http://localhost:4100/api)
+cd backend
+npm install
+npm run setup      # creates DB + seeds demo data
+npm run dev
+
+# 2. Web  (http://localhost:3000)  — in a second terminal
+cd frontend
+npm install
+npm run dev
+```
+
+## Demo accounts
+| Portal | URL | Login |
+|---|---|---|
+| Customer | /login | user@dunkvibe.com / User@123 |
+| Admin | /admin/login | admin@dunkvibe.com / Admin@123 |
+
+Each portal only accepts its own role (a customer account cannot sign in to the admin portal).
+
+## Roles & permissions
+- **Customer**: browse/search/filter, cart, checkout (COD/prepaid), order history, cancel before shipping.
+- **Admin**: dashboard KPIs, process orders (PLACED → CONFIRMED → SHIPPED → DELIVERED / cancel), manage stock per size, upload product & website images, create/edit/archive products & categories, create admin users, change roles, disable accounts, audit log.
+
+## Production checklist
+1. In `backend/prisma/schema.prisma` set `provider = "postgresql"` and point `DATABASE_URL` to Postgres; use `prisma migrate deploy`.
+2. Set a long random `JWT_SECRET`, `CORS_ORIGIN` to your domain, change all demo passwords.
+3. Integrate a payment gateway (e.g. Razorpay) at the `PREPAID` checkout path, and image upload storage (S3/Cloudinary) for `imageUrl`.
+4. Consider moving the JWT to an httpOnly cookie, adding refresh tokens, email/OTP verification, and Redis caching.
+5. `npm run build` in both apps; run API with `npm run start:prod`, web with `npm start` behind a reverse proxy (Nginx) with HTTPS.
+
+## Email OTP (sign-up & forgot password)
+New customers verify their email with a 6-digit code before the account is created; forgot-password also uses an emailed code.
+Codes expire in 5 minutes, are stored hashed, allow 5 wrong attempts, can be resent after 30 s (max 5 per hour).
+
+Configure in `backend/.env`:
+| Setting | Gmail (free, ~500/day) | Brevo (free, ~300/day) |
+|---|---|---|
+| `MAIL_PROVIDER` | `smtp` | `smtp` |
+| `SMTP_HOST` / `SMTP_PORT` | `smtp.gmail.com` / `465` | `smtp-relay.brevo.com` / `587` |
+| `SMTP_USER` | your Gmail address | Brevo SMTP login |
+| `SMTP_PASS` | a Google **App password** (needs 2-Step Verification) | Brevo SMTP key |
+| `MAIL_FROM` | `DUNK VIBE <you@gmail.com>` | `DUNK VIBE <no-reply@yourdomain.com>` |
+
+With `MAIL_PROVIDER="console"` (default) no email is sent: the code is printed in the API log and shown on the page (development only; never returned when `NODE_ENV=production`).

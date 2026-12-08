@@ -1,0 +1,12 @@
+const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+export const BagIcon = (p: any) => <svg viewBox="0 0 24 24" width="22" height="22" {...s} {...p}><path d="M6 7h12l1 14H5L6 7z" /><path d="M9 7a3 3 0 0 1 6 0" /></svg>;
+export const UserIcon = (p: any) => <svg viewBox="0 0 24 24" width="22" height="22" {...s} {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>;
+export const MenuIcon = (p: any) => <svg viewBox="0 0 24 24" width="24" height="24" {...s} {...p}><path d="M4 7h16M4 12h16M4 17h10" /></svg>;
+export const CloseIcon = (p: any) => <svg viewBox="0 0 24 24" width="24" height="24" {...s} {...p}><path d="M6 6l12 12M18 6L6 18" /></svg>;
+export const SearchIcon = (p: any) => <svg viewBox="0 0 24 24" width="20" height="20" {...s} {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>;
+export const HeartIcon = (p: any) => <svg viewBox="0 0 24 24" width="18" height="18" {...s} {...p}><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" /></svg>;
+export const ArrowIcon = (p: any) => <svg viewBox="0 0 24 24" width="18" height="18" {...s} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
+export const TruckIcon = (p: any) => <svg viewBox="0 0 24 24" width="28" height="28" {...s} {...p}><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></svg>;
+export const ReturnIcon = (p: any) => <svg viewBox="0 0 24 24" width="28" height="28" {...s} {...p}><path d="M4 9h11a5 5 0 0 1 0 10H8" /><path d="M8 5L4 9l4 4" /></svg>;
+export const ShieldIcon = (p: any) => <svg viewBox="0 0 24 24" width="28" height="28" {...s} {...p}><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z" /><path d="M9 12l2 2 4-4" /></svg>;
+export const StarIcon = (p: any) => <svg viewBox="0 0 24 24" width="28" height="28" {...s} {...p}><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>;

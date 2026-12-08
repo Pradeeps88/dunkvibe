@@ -1,0 +1,22 @@
+# Dependencies & builds
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets — never commit (use .env.example as the template)
+.env
+.env.local
+.env.*.local
+
+# Local data
+*.db
+*.db-journal
+backend/uploads/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
