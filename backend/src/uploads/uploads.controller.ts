@@ -11,7 +11,7 @@ import { JwtAuthGuard, RolesGuard } from '../common/guards';
 import { AuthUser, CurrentUser, Roles } from '../common/roles';
 import { AuditService } from '../common/audit.service';
 
-export const UPLOAD_DIR = join(process.cwd(), 'uploads');
+export const UPLOAD_DIR = process.env.VERCEL ? '/tmp/uploads' : join(process.cwd(), 'uploads');
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
 export const SITE_KEYS = ['hero', 'story', 'lookbook'] as const;
 const DEFAULTS: Record<string, string> = { hero: '/editorial/hero.jpg', story: '/editorial/story.jpg', lookbook: '/editorial/flatlay.jpg' };
