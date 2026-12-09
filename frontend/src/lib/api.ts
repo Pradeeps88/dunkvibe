@@ -3,6 +3,14 @@ export const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4100/api
 export type Role = 'CUSTOMER' | 'ADMIN';
 export interface MasterItem { id: string; type: string; name: string; value?: string | null; sortOrder: number; isActive: boolean }
 export interface User { id: string; name: string; email: string; role: Role }
+export interface Address {
+  id: string; label: string; fullName: string; phone: string; line1: string; line2?: string | null; landmark?: string | null;
+  city: string; state: string; pincode: string; isDefault: boolean;
+}
+export interface PaymentMethod {
+  id: string; type: 'UPI' | 'CARD'; upiId?: string | null; cardBrand?: string | null; cardLast4?: string | null;
+  cardExpiry?: string | null; nameOnCard?: string | null; isDefault: boolean;
+}
 export interface Variant { id: string; size: string; stock: number; sku: string }
 export interface Category { id: string; name: string; slug: string; sortOrder?: number; isActive?: boolean; _count?: { products: number }; products?: { imageUrl: string | null }[] }
 export interface Product {

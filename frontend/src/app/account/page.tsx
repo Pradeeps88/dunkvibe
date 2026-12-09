@@ -1,12 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
-import Guard from '@/components/Guard';
 import StatusBadge from '@/components/StatusBadge';
 import { api, inr, Order } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
 
 function Account() {
-  const { user } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const load = () => api<Order[]>('/orders/mine').then(setOrders);
   useEffect(() => { load(); }, []);
@@ -15,10 +12,9 @@ function Account() {
     try { await api(`/orders/mine/${id}/cancel`, { method: 'PATCH' }); load(); } catch (e: any) { alert(e.message); }
   }
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10">
-      <h1 className="text-2xl font-bold">My account</h1>
-      <p className="text-neutral-500">{user?.name} · {user?.email}</p>
-      <h2 className="mt-8 text-lg font-semibold">Orders</h2>
+    <div>
+      <h1 className="font-display text-3xl">My orders</h1>
+      <p className="mt-1 text-sm text-neutral-500">Track, cancel or review everything you&apos;ve ordered.</p>
       {orders.length === 0 && <p className="mt-4 text-neutral-500">No orders yet.</p>}
       <div className="mt-4 space-y-4">
         {orders.map((o) => (
@@ -38,4 +34,4 @@ function Account() {
     </div>
   );
 }
-export default function Page() { return <Guard role="CUSTOMER"><Account /></Guard>; }
+export default function Page() { return <Account />; }
