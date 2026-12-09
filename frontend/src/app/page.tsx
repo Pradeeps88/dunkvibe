@@ -134,14 +134,23 @@ export default function Home() {
       </section>
 
       {/* LOOKBOOK BANNER */}
-      <section className="relative h-[70vh] min-h-[460px] overflow-hidden">
-        <Reveal className="absolute inset-0"><img src={imgUrl(site.lookbook)} alt="Lookbook" loading="lazy" className="h-full w-full object-cover" /></Reveal>
-        <div className="absolute inset-0 bg-black/30" />
-        <div className="relative flex h-full items-center justify-center px-4 text-center text-white">
-          <Reveal>
-            <p className="text-[10px] uppercase tracking-[0.5em] text-white/80">Lookbook</p>
-            <h3 className="mt-5 font-display text-5xl md:text-7xl"><em>Everyday,</em> elevated.</h3>
-            <Link href="/shop" className="btn mt-10 bg-white text-black hover:bg-neutral-200">Shop the look</Link>
+      <section className="bg-[#f4f1ec]">
+        <div className="mx-auto grid max-w-7xl items-center gap-0 md:grid-cols-[1.35fr_1fr]">
+          <Reveal className="group relative overflow-hidden">
+            <img src={imgUrl(site.lookbook)} alt="Lookbook: a complete everyday outfit laid out" loading="lazy"
+              className="aspect-[3/2] w-full object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-[1.04]" />
+            <span className="absolute left-4 top-4 bg-white px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.3em] text-neutral-900 shadow-sm">The edit</span>
+          </Reveal>
+          <Reveal className="px-6 py-14 md:px-14 md:py-20">
+            <p className="text-[10px] font-medium uppercase tracking-[0.5em] text-[#b08d4f]">Lookbook</p>
+            <h3 className="mt-4 font-display text-5xl leading-[1.05] text-neutral-900 md:text-6xl"><em>Everyday,</em><br />elevated.</h3>
+            <p className="mt-5 max-w-sm text-sm leading-relaxed text-neutral-600">
+              Clean tees, relaxed layers and the pieces that pull an outfit together. Build your everyday look in one go.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/shop" className="btn">Shop the look</Link>
+              <Link href="/shop?category=oversized-t-shirts" className="inline-flex items-center border border-neutral-900 px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900 transition hover:bg-neutral-900 hover:text-white">New tees</Link>
+            </div>
           </Reveal>
         </div>
       </section>
