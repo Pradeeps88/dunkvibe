@@ -19,7 +19,7 @@ export default function ProductImage({ p, className = '' }: { p: Pick<Product, '
         <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={shade(p.color, 30)} /><stop offset="1" stopColor={shade(p.color, -25)} /></linearGradient></defs>
         <path d="M30 12 L42 8 Q50 17 58 8 L70 12 L93 28 L83 45 L72 39 L72 93 L28 93 L28 39 L17 45 L7 28 Z" fill={`url(#${id})`} stroke={light ? '#d4d4d4' : 'none'} strokeWidth="0.6" />
         <path d="M42 8 Q50 17 58 8" fill="none" stroke={shade(p.color, -40)} strokeWidth="1.5" />
-        <text x="50" y="56" textAnchor="middle" fontSize="6.5" fontWeight="900" letterSpacing="1.2" fill={light ? '#111' : '#fff'} opacity="0.85">DUNK VIBES</text>
+        <text x="50" y="56" textAnchor="middle" fontSize="6.5" fontWeight="900" letterSpacing="1.2" fill={light ? '#111' : '#fff'} opacity="0.85">DUNK VIBE</text>
       </svg>
     </div>
   );

@@ -35,10 +35,6 @@ function Shop() {
       </div>
       <div className="sticky top-[68px] z-30 border-b border-neutral-100 bg-white/90 backdrop-blur-xl md:top-[76px]">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:px-6">
-          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
-            <button onClick={() => set('category', '')} className={`chip ${!category ? 'chip-active' : ''}`}>All</button>
-            {cats.map((c) => <button key={c.id} onClick={() => set('category', c.slug)} className={`chip ${category === c.slug ? 'chip-active' : ''}`}>{c.name}</button>)}
-          </div>
           <div className="flex gap-2 md:ml-auto">
             <div className="relative flex-1 md:w-56">
               <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />

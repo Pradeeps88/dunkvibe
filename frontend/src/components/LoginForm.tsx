@@ -33,7 +33,7 @@ export default function LoginForm({ portal }: { portal: Role }) {
         <div className="absolute -right-16 -top-16 h-72 w-72 animate-float rounded-full bg-white/10" />
         <div className="absolute bottom-40 left-10 h-24 w-24 animate-float rounded-3xl bg-white/10 [--r:20deg] [animation-delay:2s]" />
         <span className="relative w-fit rounded-full bg-white/15 px-3 py-1 text-xs font-bold tracking-widest backdrop-blur">{m.tag.toUpperCase()}</span>
-        <img src="/brand/logo-white.png" alt="DUNK VIBES" className="relative mt-6 h-24 w-auto self-start" />
+        <img src="/brand/logo-white.png" alt="DUNK VIBE" className="relative mt-6 h-24 w-auto self-start" />
         <p className="relative mt-4 max-w-xs text-white/80">{m.sub}</p>
       </div>
       <div className="mx-auto w-full max-w-md animate-fade-up">
@@ -61,14 +61,15 @@ export default function LoginForm({ portal }: { portal: Role }) {
             {busy ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : 'Sign in'}
           </button>
         </form>
-        {portal === 'CUSTOMER' && <p className="mt-6 text-center text-sm">New to DUNK VIBES? <Link href="/register" className="font-semibold text-brand-accent hover:underline">Create an account</Link></p>}
-        <button type="button" onClick={() => { setEmail(m.email); setPassword(m.pass); }} className="mt-6 w-full rounded-xl border border-dashed border-neutral-300 p-3 text-xs text-neutral-500 transition hover:border-neutral-900 hover:text-neutral-900">
-          Demo: {m.email} / {m.pass} — <b>click to autofill</b>
-        </button>
-        <div className="mt-6 flex justify-center gap-4 text-xs text-neutral-400">
-          {portal !== 'CUSTOMER' && <Link href="/login" className="hover:text-black">Customer login</Link>}
-          {portal !== 'ADMIN' && <Link href="/admin/login" className="hover:text-black">Admin login</Link>}
-        </div>
+        {portal === 'CUSTOMER' && <p className="mt-6 text-center text-sm">New to DUNK VIBE? <Link href="/register" className="font-semibold text-brand-accent hover:underline">Create an account</Link></p>}
+        {portal === 'ADMIN' && <>
+          <button type="button" onClick={() => { setEmail(m.email); setPassword(m.pass); }} className="mt-6 w-full rounded-xl border border-dashed border-neutral-300 p-3 text-xs text-neutral-500 transition hover:border-neutral-900 hover:text-neutral-900">
+            Demo: {m.email} / {m.pass} — <b>click to autofill</b>
+          </button>
+          <div className="mt-6 flex justify-center gap-4 text-xs text-neutral-400">
+            <Link href="/login" className="hover:text-black">Customer login</Link>
+          </div>
+        </>}
       </div>
     </div>
   );

@@ -39,8 +39,8 @@ export default function Header() {
               {NAV.slice(0, 4).map(([l, h]) => <Link key={h} href={h} className="link-underline">{l}</Link>)}
             </nav>
           </div>
-          <Link href="/" aria-label="DUNK VIBES home" className="block transition-opacity hover:opacity-80">
-            <img src={clear ? '/brand/logo-white.png' : '/brand/logo-black.png'} alt="DUNK VIBES — Wear your vibe" className="h-11 w-auto md:h-[52px]" />
+          <Link href="/" aria-label="DUNK VIBE home" className="block transition-opacity hover:opacity-80">
+            <img src={clear ? '/brand/logo-white.png' : '/brand/logo-black.png'} alt="DUNK VIBE — Wear your vibe" className="h-11 w-auto md:h-[52px]" />
           </Link>
           <div className="flex items-center justify-end gap-5">
             <button onClick={() => setSearch((s) => !s)} aria-label="Search" className="transition hover:opacity-60"><SearchIcon strokeWidth="1.3" /></button>
@@ -68,7 +68,7 @@ export default function Header() {
         <div onClick={() => setOpen(false)} className={`absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`} />
         <aside onClick={(e) => { if ((e.target as HTMLElement).closest("a,button")) setOpen(false); }} className={`absolute left-0 top-0 flex h-full w-[82%] max-w-sm flex-col bg-white p-6 shadow-2xl transition-transform duration-300 ease-out ${open ? 'translate-x-0' : '-translate-x-full'}`}>
           <div className="flex items-center justify-between">
-            <img src="/brand/logo-black.png" alt="DUNK VIBES" className="h-10 w-auto" />
+            <img src="/brand/logo-black.png" alt="DUNK VIBE" className="h-10 w-auto" />
             <button onClick={() => setOpen(false)} aria-label="Close"><CloseIcon /></button>
           </div>
           <nav className="mt-10 flex flex-col gap-1">

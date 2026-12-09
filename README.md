@@ -1,4 +1,4 @@
-# DUNK VIBES — Clothing E‑commerce Platform
+# DUNK VIBE — Clothing E‑commerce Platform
 
 Full-stack TypeScript platform with two separate portals: **Customer** and **Admin**.
 
