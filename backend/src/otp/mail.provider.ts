@@ -26,11 +26,11 @@ export class MailProvider {
   async sendOtp(to: string, code: string, purpose: 'REGISTER' | 'RESET') {
     if (this.isConsole) { this.log.warn(`[console mail] OTP for ${to} (${purpose}): ${code}`); return; }
     const title = purpose === 'RESET' ? 'Reset your password' : 'Verify your email';
-    const intro = purpose === 'RESET' ? 'Use this code to reset your DUNK VIBE password.' : 'Welcome to DUNK VIBE! Use this code to verify your email and create your account.';
+    const intro = purpose === 'RESET' ? 'Use this code to reset your DUNK VIBES password.' : 'Welcome to DUNK VIBES! Use this code to verify your email and create your account.';
     const html = `
 <div style="background:#faf8f5;padding:32px 16px;font-family:Arial,Helvetica,sans-serif;color:#111">
   <div style="max-width:480px;margin:0 auto;background:#fff;border:1px solid #eee">
-    <div style="background:#0a0a0a;padding:20px;text-align:center;color:#fff;letter-spacing:6px;font-size:18px">DUNK <span style="color:#c6a15b">VIBE</span></div>
+    <div style="background:#0a0a0a;padding:20px;text-align:center;color:#fff;letter-spacing:6px;font-size:18px">DUNK <span style="color:#c6a15b">VIBES</span></div>
     <div style="padding:32px 28px">
       <h1 style="margin:0 0 12px;font-size:22px;font-weight:600">${title}</h1>
       <p style="margin:0 0 24px;color:#555;line-height:1.6">${intro}</p>
@@ -42,8 +42,8 @@ export class MailProvider {
 </div>`;
     try {
       await this.getTransport().sendMail({
-        from: process.env.MAIL_FROM || `DUNK VIBE <${process.env.SMTP_USER}>`, to,
-        subject: `${code} is your DUNK VIBE ${purpose === 'RESET' ? 'password reset' : 'verification'} code`,
+        from: process.env.MAIL_FROM || `DUNK VIBES <${process.env.SMTP_USER}>`, to,
+        subject: `${code} is your DUNK VIBES ${purpose === 'RESET' ? 'password reset' : 'verification'} code`,
         text: `${intro}\n\nYour code: ${code}\n\nIt expires in 5 minutes. Never share it with anyone.`, html,
       });
     } catch (e: any) {

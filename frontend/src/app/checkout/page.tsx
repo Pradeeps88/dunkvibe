@@ -40,7 +40,7 @@ function Checkout() {
     const cancel = () => api(`/orders/mine/${o.id}/cancel`, { method: 'PATCH' }).catch(() => {});
     const rzp = new window.Razorpay({
       key: o.payment!.key, order_id: o.payment!.gatewayOrderId, amount: o.payment!.amount, currency: o.payment!.currency,
-      name: 'DUNK VIBE', description: `Order #${o.orderNo}`,
+      name: 'DUNK VIBES', description: `Order #${o.orderNo}`,
       prefill: { contact: f.phone },
       theme: { color: '#111111' },
       handler: async (r: any) => {

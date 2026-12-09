@@ -46,7 +46,7 @@ export default function Home() {
     <>
       {/* HERO — full-bleed campaign */}
       <section className="relative -mt-[72px] h-[100svh] min-h-[620px] overflow-hidden bg-neutral-900 text-white">
-        <img src={imgUrl(site.hero)} alt="DUNK VIBE collection" className="kenburns absolute inset-0 h-full w-full object-cover" />
+        <img src={imgUrl(site.hero)} alt="DUNK VIBES collection" className="kenburns absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/20 to-black/70" />
         <div className="relative flex h-full flex-col items-center justify-center px-4 text-center">
           <p className="animate-fade-up text-[10px] font-light uppercase tracking-[0.5em] text-white/80 [animation-delay:300ms]">Autumn · Winter 2026</p>
@@ -114,11 +114,11 @@ export default function Home() {
         <div className="grid items-center gap-12 md:grid-cols-12 md:gap-16">
           <Reveal className="md:col-span-6">
             <div className="group relative overflow-hidden bg-neutral-200">
-              <img src={imgUrl(site.story)} alt="DUNK VIBE streetwear" loading="lazy" className="aspect-[4/5] w-full object-cover transition-transform duration-[2000ms] ease-out group-hover:scale-105" />
+              <img src={imgUrl(site.story)} alt="DUNK VIBES streetwear" loading="lazy" className="aspect-[4/5] w-full object-cover transition-transform duration-[2000ms] ease-out group-hover:scale-105" />
             </div>
           </Reveal>
           <Reveal delay={150} className="md:col-span-5 md:col-start-8">
-            <p className="text-[10px] font-medium uppercase tracking-[0.4em] text-brand-accent">The DUNK VIBE standard</p>
+            <p className="text-[10px] font-medium uppercase tracking-[0.4em] text-brand-accent">The DUNK VIBES standard</p>
             <h3 className="mt-6 font-display text-5xl leading-[1.05] md:text-6xl">Less noise.<br /><em>Better basics.</em></h3>
             <p className="mt-8 max-w-md font-light leading-relaxed text-neutral-600">
               Every piece begins with fabric. Dense, long-staple cotton, pre-shrunk and cut into relaxed silhouettes that hold their shape — wash after wash, season after season.

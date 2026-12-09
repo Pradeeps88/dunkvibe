@@ -1,4 +1,4 @@
-# DUNK VIBE — Clothing E‑commerce Platform
+# DUNK VIBES — Clothing E‑commerce Platform
 
 Full-stack TypeScript platform with two separate portals: **Customer** and **Admin**.
 
@@ -53,7 +53,7 @@ Configure in `backend/.env`:
 | `SMTP_HOST` / `SMTP_PORT` | `smtp.gmail.com` / `465` | `smtp-relay.brevo.com` / `587` |
 | `SMTP_USER` | your Gmail address | Brevo SMTP login |
 | `SMTP_PASS` | a Google **App password** (needs 2-Step Verification) | Brevo SMTP key |
-| `MAIL_FROM` | `DUNK VIBE <you@gmail.com>` | `DUNK VIBE <no-reply@yourdomain.com>` |
+| `MAIL_FROM` | `DUNK VIBES <you@gmail.com>` | `DUNK VIBES <no-reply@yourdomain.com>` |
 
 With `MAIL_PROVIDER="console"` (default) no email is sent: the code is printed in the API log and shown on the page (development only; never returned when `NODE_ENV=production`).
 

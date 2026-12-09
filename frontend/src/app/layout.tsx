@@ -9,7 +9,7 @@ import Footer from '@/components/Footer';
 const sans = Inter({ subsets: ['latin'], variable: '--font-sans' });
 const display = Cormorant_Garamond({ subsets: ['latin'], weight: ['400', '500', '600'], style: ['normal', 'italic'], variable: '--font-display' });
 
-export const metadata: Metadata = { title: 'DUNK VIBE | Wear Your Vibe', description: 'Oversized tees, joggers, hoodies and more.' };
+export const metadata: Metadata = { title: 'DUNK VIBES | Wear Your Vibe', description: 'Oversized tees, joggers, hoodies and more.' };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0a0a0a' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

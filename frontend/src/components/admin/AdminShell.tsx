@@ -97,7 +97,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
   const sidebar = (
     <div className="flex h-full flex-col bg-neutral-950 px-3 py-6">
-      <Link href="/admin" className="mb-8 block px-3"><img src="/brand/logo-white.png" alt="DUNK VIBE" className="h-12 w-auto" /></Link>
+      <Link href="/admin" className="mb-8 block px-3"><img src="/brand/logo-white.png" alt="DUNK VIBES" className="h-12 w-auto" /></Link>
       <div className="flex-1 overflow-y-auto"><Nav path={path} onNav={() => setMobile(false)} /></div>
     </div>
   );

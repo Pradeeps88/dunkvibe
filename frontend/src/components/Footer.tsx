@@ -12,7 +12,7 @@ export default function Footer() {
     <footer className="bg-neutral-950 text-sm text-neutral-400">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 md:grid-cols-5 md:px-6">
         <div className="md:col-span-2">
-          <img src="/brand/logo-white.png" alt="DUNK VIBE — Wear your vibe" className="h-16 w-auto" />
+          <img src="/brand/logo-white.png" alt="DUNK VIBES — Wear your vibe" className="h-16 w-auto" />
           <p className="mt-3 max-w-xs">Wear your vibe. Premium everyday streetwear, designed and made in India.</p>
           <div className="mt-6 flex gap-3">{['IG', 'X', 'YT', 'FB'].map((s) => <span key={s} className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-neutral-800 text-[10px] tracking-wider transition hover:border-white hover:text-white">{s}</span>)}</div>
         </div>
@@ -20,7 +20,7 @@ export default function Footer() {
         {col('Account', [['Login', '/login'], ['Create account', '/register'], ['My orders', '/account'], ['Cart', '/cart']])}
         {col('Company', [['Admin login', '/admin/login']])}
       </div>
-      <div className="border-t border-neutral-900 py-6 text-center text-xs">© {new Date().getFullYear()} DUNK VIBE. All rights reserved.</div>
+      <div className="border-t border-neutral-900 py-6 text-center text-xs">© {new Date().getFullYear()} DUNK VIBES. All rights reserved.</div>
     </footer>
   );
 }
