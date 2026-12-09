@@ -1,5 +1,6 @@
 'use client';
 import { FormEvent, useEffect, useState } from 'react';
+import { CheckIcon } from '@/components/Icons';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useToast } from '@/components/Toast';
@@ -41,7 +42,7 @@ export default function ProfilePage() {
           <div className="flex"><span className="flex items-center rounded-l-xl border border-r-0 border-neutral-200 bg-neutral-100 px-3 text-sm text-neutral-500">+91</span>
             <input className="input rounded-l-none" inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" title="10-digit mobile number"
               value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value.replace(/\D/g, '') })} placeholder="9876543210" /></div></label>
-        <button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
+        <button className="btn-pill" disabled={busy}><span className="btn-pill-icon"><CheckIcon /></span>{busy ? 'Saving…' : 'Save changes'}</button>
       </form>
     </div>
   );

@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import StatusBadge from '@/components/StatusBadge';
+import ProductImage from '@/components/ProductImage';
 import { api, inr, Order } from '@/lib/api';
 
 function Account() {
@@ -23,7 +25,18 @@ function Account() {
               <div><span className="font-semibold">#{o.orderNo}</span> <span className="text-sm text-neutral-500">{new Date(o.createdAt).toLocaleString()}</span></div>
               <StatusBadge s={o.status} />
             </div>
-            <ul className="mt-3 text-sm text-neutral-600">{o.items.map((i) => <li key={i.id}>{i.productName} ({i.size}) × {i.quantity} — {inr(i.price * i.quantity)}</li>)}</ul>
+            <ul className="mt-4 space-y-3">{o.items.map((i) => (
+              <li key={i.id} className="flex items-center gap-3">
+                <div className="w-14 shrink-0 overflow-hidden rounded-lg ring-1 ring-black/5">
+                  <ProductImage p={i.variant?.product ?? { name: i.productName, color: '#cccccc', imageUrl: null }} />
+                </div>
+                <div className="min-w-0 flex-1 text-sm">
+                  {i.variant ? <Link href={`/product/${i.variant.product.slug}`} className="line-clamp-1 font-medium hover:text-brand-accent">{i.productName}</Link> : <div className="line-clamp-1 font-medium">{i.productName}</div>}
+                  <div className="text-neutral-500">Size {i.size} · Qty {i.quantity}</div>
+                </div>
+                <div className="text-sm font-semibold">{inr(i.price * i.quantity)}</div>
+              </li>
+            ))}</ul>
             <div className="mt-3 flex items-center justify-between">
               <span className="font-bold">Total {inr(o.total)} · {o.paymentMode}</span>
               {['PLACED', 'CONFIRMED'].includes(o.status) && <button onClick={() => cancel(o.id)} className="text-sm text-red-600 underline">Cancel order</button>}

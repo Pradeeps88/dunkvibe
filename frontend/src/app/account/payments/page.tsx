@@ -1,8 +1,9 @@
 'use client';
 import { FormEvent, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { api, PaymentMethod } from '@/lib/api';
 import { useToast } from '@/components/Toast';
-import { CloseIcon, ShieldIcon } from '@/components/Icons';
+import { CheckIcon, CloseIcon, ShieldIcon } from '@/components/Icons';
 
 const BRANDS = ['Visa', 'Mastercard', 'RuPay', 'Amex', 'Other'] as const;
 const SKIN: Record<string, string> = {
@@ -161,8 +162,8 @@ export default function PaymentsPage() {
 
       <p className="mt-8 flex items-center gap-2 text-xs text-neutral-500"><ShieldIcon width="16" height="16" />We never store your full card number or CVV. Payments are processed securely by Razorpay.</p>
 
-      {f && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setF(null)}>
+      {f && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setF(null)}>
           <form onSubmit={save} onClick={(e) => e.stopPropagation()} className="max-h-[94vh] w-full max-w-md space-y-4 overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-2xl">{f.type === 'UPI' ? 'Add UPI ID' : 'Add a card'}</h2>
@@ -190,9 +191,10 @@ export default function PaymentsPage() {
               <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">Enter only the last 4 digits. DUNK VIBES will never ask for your full card number, CVV or OTP.</p>
             </>)}
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.isDefault} onChange={(e) => setF({ ...f, isDefault: e.target.checked })} /> Use this first at checkout</label>
-            <button className="btn w-full" disabled={busy}>{busy ? 'Saving…' : 'Save securely'}</button>
+            <button className="btn-pill w-full" disabled={busy}><span className="btn-pill-icon"><CheckIcon /></span>{busy ? 'Saving…' : 'Save securely'}</button>
           </form>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

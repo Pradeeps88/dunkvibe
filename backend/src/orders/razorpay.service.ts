@@ -9,6 +9,8 @@ export class RazorpayService {
 
   get enabled() { return !!(this.keyId && this.secret); }
   get publicKey() { return this.keyId; }
+  /** PAYMENT_DEMO=true with no keys: run the whole prepaid flow with a simulated gateway (no money moves). */
+  get demo() { return !this.enabled && process.env.PAYMENT_DEMO === 'true'; }
 
   /** amountInr is whole rupees; Razorpay wants paise. */
   async createOrder(amountInr: number, receipt: string): Promise<{ id: string; amount: number; currency: string }> {

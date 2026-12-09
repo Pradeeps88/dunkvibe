@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, FormEvent } from 'react';
+import { PlusIcon, CheckIcon } from '@/components/Icons';
 import Link from 'next/link';
 import { api, Category, imgUrl, inr, MasterItem, Order, Product, User } from '@/lib/api';
 import ImageUpload from '@/components/ImageUpload';
@@ -117,7 +118,7 @@ export function UsersPanel() {
         <input className="input" type="email" placeholder="Email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required />
         <input className="input" type="password" placeholder="Temp password (8+)" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required />
         <select className="input" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option>ADMIN</option><option>CUSTOMER</option></select>
-        <button className="btn">Add user</button>
+        <button className="btn-pill"><span className="btn-pill-icon spin"><PlusIcon /></span>Add user</button>
       </form>
       <div className="card overflow-x-auto">
         <div className="mb-3 flex justify-between"><h2 className="text-lg font-bold">Users</h2>
@@ -233,7 +234,7 @@ export function NewProduct({ onCreated }: { onCreated: () => void }) {
           <L t="Fit"><Select k="fit" items={m.FIT} ph="Select fit" /></L>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.featured} onChange={(e) => setF({ ...f, featured: e.target.checked })} /> Show in Bestsellers</label>
         </div>
-        <button className="btn w-full py-4" disabled={busy}>{busy ? 'Saving…' : 'Create product'}</button>
+        <button className="btn-pill w-full" disabled={busy}><span className="btn-pill-icon"><CheckIcon /></span>{busy ? 'Saving…' : 'Create product'}</button>
       </div>
     </form>
   );

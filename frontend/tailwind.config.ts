@@ -3,7 +3,7 @@ export default {
   content: ['./src/**/*.{ts,tsx}'],
   theme: {
     extend: {
-      colors: { brand: { DEFAULT: '#0a0a0a', accent: '#a07a4f', soft: '#f6f1ea', cream: '#faf8f5' } },
+      colors: { brand: { DEFAULT: '#0a0a0a', accent: '#a07a4f', gold: '#c6a15b', soft: '#f6f1ea', cream: '#faf8f5' } },
       fontFamily: { sans: ['var(--font-sans)', 'system-ui', 'sans-serif'], display: ['var(--font-display)', 'system-ui', 'sans-serif'] },
       keyframes: {
         fadeUp: { '0%': { opacity: '0', transform: 'translateY(24px)' }, '100%': { opacity: '1', transform: 'none' } },

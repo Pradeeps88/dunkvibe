@@ -1,5 +1,6 @@
 'use client';
 import { FormEvent, useEffect, useState } from 'react';
+import { SearchIcon, PlusIcon } from '@/components/Icons';
 import { api } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 
@@ -82,13 +83,13 @@ export default function MasterManager({ kind }: { kind: MasterKind }) {
               <input className="input w-28 font-mono" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} /></div>
           </div>
         )}
-        <button className="btn">+ Add {m.singular}</button>
+        <button className="btn-pill"><span className="btn-pill-icon spin"><PlusIcon /></span>Add {m.singular}</button>
       </form>
 
       <div className="card overflow-x-auto p-0">
         <div className="flex items-center justify-between border-b px-5 py-4">
           <h3 className="font-semibold">{m.title}</h3>
-          <input className="input max-w-[220px] py-2" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <div className="relative w-full max-w-[240px]"><SearchIcon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" width="16" height="16" /><input className="input input-search py-2.5" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         </div>
         <table className="w-full">
           <thead><tr><th className="th w-24 pl-5">Order</th>{m.hasColor && <th className="th">Swatch</th>}<th className="th">Name</th>{isCat && <th className="th">Products</th>}<th className="th">Status</th><th className="th pr-5 text-right">Actions</th></tr></thead>

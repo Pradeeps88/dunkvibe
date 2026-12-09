@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { api, Category, imgUrl, Product } from '@/lib/api';
 import ProductCard, { ProductSkeleton } from '@/components/ProductCard';
 import Reveal from '@/components/Reveal';
+import ShowcaseCard from '@/components/ShowcaseCard';
 import { ArrowIcon, ReturnIcon, ShieldIcon, StarIcon, TruckIcon } from '@/components/Icons';
 
 function Heading({ eyebrow, title, href }: { eyebrow: string; title: string; href?: string }) {
@@ -18,12 +19,12 @@ function Heading({ eyebrow, title, href }: { eyebrow: string; title: string; hre
   );
 }
 
-function Grid({ eyebrow, title, items }: { eyebrow: string; title: string; items: Product[] | null }) {
+function Grid({ eyebrow, title, items, showcase }: { eyebrow: string; title: string; items: Product[] | null; showcase?: boolean }) {
   return (
     <section className="mx-auto max-w-7xl px-4 py-16 md:px-6 md:py-24">
       <Heading eyebrow={eyebrow} title={title} href="/shop" />
       <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:mt-14 md:grid-cols-4 md:gap-x-6">
-        {items ? items.map((p, i) => <Reveal key={p.id} delay={(i % 4) * 100}><ProductCard p={p} /></Reveal>)
+        {items ? items.map((p, i) => <Reveal key={p.id} delay={(i % 4) * 150}>{showcase ? <ShowcaseCard p={p} rank={i + 1} /> : <ProductCard p={p} />}</Reveal>)
           : Array.from({ length: 4 }).map((_, i) => <ProductSkeleton key={i} />)}
       </div>
     </section>
@@ -34,6 +35,7 @@ export default function Home() {
   const [featured, setFeatured] = useState<Product[] | null>(null);
   const [latest, setLatest] = useState<Product[] | null>(null);
   const [cats, setCats] = useState<Category[]>([]);
+  const [subscribed, setSubscribed] = useState(false);
   const [site, setSite] = useState<Record<string, string>>({ hero: '/editorial/hero.jpg', story: '/editorial/story.jpg', lookbook: '/editorial/flatlay.jpg' });
   useEffect(() => {
     api('/site').then(setSite).catch(() => {});
@@ -91,7 +93,7 @@ export default function Home() {
         <div className="mt-10 grid grid-cols-2 gap-3 md:mt-14 md:grid-cols-4 md:gap-5">
           {cats.map((c, i) => (
             <Reveal key={c.id} delay={i * 100}>
-              <Link href={`/shop?category=${c.slug}`} className="group relative block aspect-[3/4] overflow-hidden bg-neutral-200">
+              <Link href={`/shop?category=${c.slug}`} className="group relative block aspect-[3/4] overflow-hidden rounded-2xl bg-neutral-200 shadow-sm transition-shadow duration-500 hover:shadow-xl">
                 {c.products?.[0]?.imageUrl && (
                   <img src={imgUrl(c.products[0].imageUrl)} alt={c.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-105" />
                 )}
@@ -99,7 +101,7 @@ export default function Home() {
                 <div className="absolute inset-x-0 bottom-0 p-5 text-white md:p-6">
                   <div className="text-[10px] uppercase tracking-[0.3em] text-white/70">{c._count?.products} styles</div>
                   <div className="mt-1 font-display text-2xl md:text-3xl">{c.name}</div>
-                  <div className="mt-3 h-px w-8 bg-white/80 transition-all duration-700 group-hover:w-full" />
+                  <span className="mt-4 inline-flex translate-y-2 items-center gap-2 rounded-full bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-900 opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">Shop now <ArrowIcon width="14" height="14" /></span>
                 </div>
               </Link>
             </Reveal>
@@ -107,13 +109,21 @@ export default function Home() {
         </div>
       </section>
 
-      <div className="bg-brand-cream"><Grid eyebrow="Most loved" title="Bestsellers" items={featured} /></div>
+      <div className="relative overflow-hidden bg-[#0b0b0b] text-white">
+        {/* drifting gold wordmark behind the grid */}
+        <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none whitespace-nowrap font-display text-[18vw] italic leading-none text-[#c8a15a]/[0.06]">
+          <div className="showcase-marquee inline-block">Bestsellers · Dunk Vibes · Bestsellers · Dunk Vibes ·&nbsp;</div><div className="showcase-marquee inline-block">Bestsellers · Dunk Vibes · Bestsellers · Dunk Vibes ·&nbsp;</div>
+        </div>
+        <div className="pointer-events-none absolute -left-40 top-10 h-96 w-96 animate-pulse rounded-full bg-[#c8a15a]/15 blur-3xl" />
+        <div className="pointer-events-none absolute -right-40 bottom-0 h-96 w-96 animate-pulse rounded-full bg-[#c8a15a]/10 blur-3xl [animation-delay:1.5s]" />
+        <div className="relative [&_h3]:text-white [&_.line-through]:text-white/40"><Grid eyebrow="Most loved" title="Bestsellers" items={featured} showcase /></div>
+      </div>
 
       {/* EDITORIAL STORY */}
       <section className="mx-auto max-w-7xl px-4 py-20 md:px-6 md:py-32">
         <div className="grid items-center gap-12 md:grid-cols-12 md:gap-16">
           <Reveal className="md:col-span-6">
-            <div className="group relative overflow-hidden bg-neutral-200">
+            <div className="group relative overflow-hidden rounded-3xl bg-neutral-200">
               <img src={imgUrl(site.story)} alt="DUNK VIBES streetwear" loading="lazy" className="aspect-[4/5] w-full object-cover transition-transform duration-[2000ms] ease-out group-hover:scale-105" />
             </div>
           </Reveal>
@@ -128,7 +138,7 @@ export default function Home() {
                 <div key={l}><dt className="font-display text-4xl">{n}</dt><dd className="mt-1 text-[10px] uppercase tracking-[0.2em] text-neutral-500">{l}</dd></div>
               ))}
             </dl>
-            <Link href="/shop" className="link-underline mt-12 inline-flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.25em]">Discover the collection <ArrowIcon /></Link>
+            <Link href="/shop" className="btn mt-12">Discover the collection <ArrowIcon /></Link>
           </Reveal>
         </div>
       </section>
@@ -149,13 +159,36 @@ export default function Home() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/shop" className="btn">Shop the look</Link>
-              <Link href="/shop?category=oversized-t-shirts" className="inline-flex items-center border border-neutral-900 px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900 transition hover:bg-neutral-900 hover:text-white">New tees</Link>
+              <Link href="/shop?category=oversized-t-shirts" className="btn-outline text-neutral-900 hover:bg-neutral-900 hover:text-white">New tees</Link>
             </div>
           </Reveal>
         </div>
       </section>
 
       <Grid eyebrow="Just in" title="New arrivals" items={latest} />
+
+      {/* #WEARYOURVIBE — shoppable photo strip from real product images */}
+      {latest && latest.filter((p) => p.imageUrl).length >= 4 && (
+        <section className="mx-auto max-w-7xl px-4 pb-20 md:px-6 md:pb-28">
+          <Reveal className="text-center">
+            <p className="text-[11px] font-medium uppercase tracking-[0.35em] text-brand-accent">Styled by you</p>
+            <h2 className="mt-4 font-display text-4xl md:text-6xl">#WearYourVibe</h2>
+            <p className="mx-auto mt-3 max-w-md text-sm text-neutral-500">Tap any look to shop it.</p>
+          </Reveal>
+          <div className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-6 md:gap-4">
+            {latest.filter((p) => p.imageUrl).slice(0, 6).map((p, i) => (
+              <Reveal key={p.id} delay={i * 70}>
+                <Link href={`/product/${p.slug}`} className="group relative block aspect-square overflow-hidden rounded-2xl bg-neutral-100">
+                  <img src={imgUrl(p.imageUrl)} alt={p.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                  <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/70 to-transparent p-3 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                    <span className="line-clamp-1 text-xs font-semibold text-white">{p.name}</span>
+                  </div>
+                </Link>
+              </Reveal>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* NEWSLETTER */}
       <section className="bg-brand text-white">
@@ -164,11 +197,18 @@ export default function Home() {
             <p className="text-[11px] uppercase tracking-[0.4em] text-brand-accent">Members club</p>
             <h3 className="mt-5 font-display text-4xl md:text-6xl">First access. <em>Quiet offers.</em></h3>
             <p className="mx-auto mt-4 max-w-md text-neutral-400">Join for early access to new collections and 10% off your first order.</p>
-            <form onSubmit={(e) => { e.preventDefault(); (e.currentTarget as HTMLFormElement).reset(); alert('Thank you for subscribing.'); }}
-              className="mx-auto mt-10 flex max-w-md border-b border-white/30 focus-within:border-white">
-              <input type="email" required placeholder="Email address" className="flex-1 bg-transparent py-3 text-sm outline-none placeholder:text-neutral-500" />
-              <button className="text-xs font-semibold uppercase tracking-[0.2em] transition hover:text-brand-accent">Subscribe →</button>
-            </form>
+            {subscribed ? (
+              <p className="mx-auto mt-10 inline-flex animate-fade-in items-center gap-3 rounded-full border border-white/15 bg-white/5 px-6 py-3 text-sm">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-accent text-xs">✓</span> You&apos;re in! Watch your inbox for early access.
+              </p>
+            ) : (
+              <form onSubmit={(e) => { e.preventDefault(); setSubscribed(true); }}
+                className="mx-auto mt-10 flex max-w-md items-center gap-2 rounded-full border border-white/15 bg-white/5 p-1.5 pl-5 transition focus-within:border-brand-accent">
+                <input type="email" required placeholder="Your email address" className="min-w-0 flex-1 bg-transparent py-2 text-sm text-white outline-none placeholder:text-neutral-500" />
+                <button className="rounded-full bg-white px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-neutral-900 transition hover:bg-brand-accent hover:text-white">Subscribe</button>
+              </form>
+            )}
+            <p className="mt-4 text-[11px] text-neutral-500">No spam. Unsubscribe anytime.</p>
           </Reveal>
         </div>
       </section>

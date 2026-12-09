@@ -13,16 +13,32 @@ body::after { content: ''; pointer-events: none; position: fixed; inset: 0; z-in
 @keyframes lineUp { 0% { transform: translateY(110%); } 100% { transform: none; } }
 .line-up { display: block; animation: lineUp 1.2s cubic-bezier(.2,.8,.2,1) both; }
 ::selection { @apply bg-brand-accent text-white; }
+/* Consistent focus ring and form controls everywhere (storefront + admin). */
+:focus-visible { outline: 2px solid #a07a4f; outline-offset: 2px; }
+.input:focus-visible { outline: none; }
+input[type='checkbox'], input[type='radio'] { accent-color: #a07a4f; }
+select.input { appearance: none; padding-right: 2.5rem; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 0.9rem center; background-size: 16px; }
+tbody tr:hover > .td { background-color: rgba(250, 248, 245, 0.9); }
 
 @layer components {
-  .btn { @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-none bg-brand px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-white transition-all duration-500 hover:bg-neutral-800 active:translate-y-0 disabled:pointer-events-none disabled:opacity-50; }
-  .btn-outline { @apply inline-flex items-center justify-center gap-2 border border-current px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] transition-all duration-500 hover:bg-white hover:text-black; }
-  .input { @apply w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm outline-none transition focus:border-neutral-900 focus:bg-white focus:ring-4 focus:ring-neutral-900/5; }
-  .card { @apply rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm transition-shadow hover:shadow-md; }
-  .th { @apply whitespace-nowrap px-3 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-neutral-500; }
-  .td { @apply border-t border-neutral-100 px-3 py-3 text-sm; }
-  .chip { @apply whitespace-nowrap rounded-full border border-neutral-200 px-4 py-2 text-sm font-medium transition-all hover:border-neutral-900; }
-  .chip-active { @apply border-neutral-900 bg-neutral-900 text-white; }
+  .btn { @apply relative inline-flex select-none items-center justify-center gap-2 overflow-hidden rounded-full bg-brand px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.16em] text-white shadow-[0_6px_16px_-8px_rgba(0,0,0,0.45)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-brand-accent hover:shadow-[0_12px_24px_-10px_rgba(160,122,79,0.7)] active:translate-y-0 disabled:pointer-events-none disabled:opacity-50; }
+  .btn-outline { @apply inline-flex select-none items-center justify-center gap-2 rounded-full border border-current px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.16em] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white hover:text-black active:translate-y-0; }
+  /* Pill action button (Add / Save): dark pill with a gold icon circle. */
+  .btn-pill { @apply inline-flex items-center justify-center gap-3 rounded-full border border-brand-accent bg-brand-accent py-2 pl-2 pr-5 text-sm font-semibold text-white shadow-[0_6px_16px_-8px_rgba(160,122,79,0.7)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#8c6a43] hover:bg-[#8c6a43] hover:shadow-[0_10px_22px_-8px_rgba(160,122,79,0.8)] active:translate-y-0 disabled:pointer-events-none disabled:opacity-50; }
+  .btn-pill-icon { @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-300; }
+  .btn-pill:hover .btn-pill-icon.spin { transform: rotate(90deg); }
+  .btn-gold { @apply bg-brand-gold text-black hover:bg-white; }
+  .eyebrow { @apply text-xs font-bold uppercase tracking-[0.25em] text-brand-accent; }
+  .input { @apply w-full rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-900 shadow-[0_1px_2px_rgba(0,0,0,0.03)] outline-none transition duration-200 placeholder:text-neutral-400 hover:border-neutral-300 focus:border-brand-accent focus:ring-4 focus:ring-brand-accent/10 disabled:cursor-not-allowed disabled:bg-neutral-50 disabled:text-neutral-400; }
+  .input-search { @apply rounded-full pl-11; }
+  .field-label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-neutral-600; }
+  .card { @apply rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-shadow duration-300 hover:shadow-[0_10px_30px_-12px_rgba(0,0,0,0.12)]; }
+  .th { @apply whitespace-nowrap bg-neutral-50/80 px-3 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-neutral-500; }
+  .td { @apply border-t border-neutral-100 px-3 py-3 text-sm transition-colors; }
+  .chip { @apply whitespace-nowrap rounded-full border border-neutral-200 bg-white px-4 py-2 text-sm font-medium transition-all duration-200 hover:border-neutral-900; }
+  .chip-active { @apply border-neutral-900 bg-neutral-900 text-white shadow-sm; }
   .skeleton { @apply relative overflow-hidden rounded-xl bg-neutral-100 after:absolute after:inset-0 after:-translate-x-full after:animate-[shimmer_1.5s_infinite] after:bg-gradient-to-r after:from-transparent after:via-white/60 after:to-transparent; }
   .link-underline { @apply relative after:absolute after:-bottom-1 after:left-0 after:h-0.5 after:w-0 after:bg-current after:transition-all after:duration-300 hover:after:w-full; }
 }
@@ -35,3 +51,12 @@ body::after { content: ''; pointer-events: none; position: fixed; inset: 0; z-in
 @media (prefers-reduced-motion: reduce) { *, .reveal { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; } }
 
 @keyframes scrollline { 0% { transform: translateY(-100%); } 100% { transform: translateY(200%); } }
+
+@keyframes showcaseShine { 0% { transform: translateX(0) skewX(-20deg); } 35%,100% { transform: translateX(400%) skewX(-20deg); } }
+.showcase-shine { animation: showcaseShine 4.5s ease-in-out infinite; }
+@keyframes showcaseSpin { to { transform: translate(-50%,-50%) rotate(360deg); } }
+.showcase-border { animation: showcaseSpin 4s linear infinite; }
+@keyframes showcaseMarquee { to { transform: translateX(-100%); } }
+.showcase-marquee { animation: showcaseMarquee 40s linear infinite; }
+@keyframes showcaseBob { 0%,100% { translate: 0 0; } 50% { translate: 0 -10px; } }
+.showcase-bob { animation: showcaseBob 5s ease-in-out infinite; }

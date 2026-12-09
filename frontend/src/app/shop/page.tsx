@@ -26,21 +26,22 @@ function Shop() {
 
   return (
     <>
-      <div className="bg-gradient-to-b from-brand-soft to-white">
-        <div className="mx-auto max-w-7xl px-4 pb-6 pt-10 md:px-6 md:pt-14">
-          <p className="animate-fade-up text-xs font-bold uppercase tracking-[0.25em] text-brand-accent">Shop</p>
-          <h1 className="mt-2 animate-fade-up font-display text-5xl [animation-delay:80ms] md:text-6xl">{title}</h1>
-          {items && <p className="mt-2 animate-fade-in text-sm text-neutral-500">{items.length} products</p>}
+      <div className="relative overflow-hidden bg-brand text-white">
+        <div className="pointer-events-none absolute -right-10 top-1/2 -translate-y-1/2 select-none font-display text-[22vw] leading-none text-white/[0.04] md:text-[16rem]">Vibes</div>
+        <div className="relative mx-auto max-w-7xl px-4 pb-10 pt-12 md:px-6 md:pb-14 md:pt-16">
+          <p className="eyebrow animate-fade-up">Shop</p>
+          <h1 className="mt-4 animate-fade-up font-display text-5xl [animation-delay:80ms] md:text-7xl">{title}</h1>
+          {items && <p className="mt-3 animate-fade-in text-sm text-white/60">{items.length} products · Free shipping above ₹999</p>}
         </div>
       </div>
       <div className="sticky top-[68px] z-30 border-b border-neutral-100 bg-white/90 backdrop-blur-xl md:top-[76px]">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:px-6">
           <div className="flex gap-2 md:ml-auto">
             <div className="relative flex-1 md:w-56">
-              <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-              <input key={q} className="input rounded-full py-2 pl-10" placeholder="Search…" defaultValue={q} onKeyDown={(e) => e.key === 'Enter' && set('q', (e.target as HTMLInputElement).value)} />
+              <SearchIcon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" />
+              <input key={q} className="input input-search py-2.5" placeholder="Search products…" defaultValue={q} onKeyDown={(e) => e.key === 'Enter' && set('q', (e.target as HTMLInputElement).value)} />
             </div>
-            <select className="input w-auto rounded-full py-2" value={sort} onChange={(e) => set('sort', e.target.value)}>
+            <select className="input w-auto rounded-full py-2.5 pl-5 font-medium" value={sort} onChange={(e) => set('sort', e.target.value)}>
               <option value="">Newest</option><option value="price_asc">Price ↑</option><option value="price_desc">Price ↓</option>
             </select>
           </div>

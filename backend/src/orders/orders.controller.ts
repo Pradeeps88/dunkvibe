@@ -32,7 +32,7 @@ export class OrdersController {
   @Roles('CUSTOMER')
   @Post() async checkout(@Body() dto: CheckoutDto, @CurrentUser() me: AuthUser) {
     const prepaid = dto.paymentMode === 'PREPAID';
-    if (prepaid && !this.razorpay.enabled) throw new BadRequestException('Online payment is not configured yet. Please choose Cash on delivery.');
+    if (prepaid && !this.razorpay.enabled && !this.razorpay.demo) throw new BadRequestException('Online payment is not configured yet. Please choose Cash on delivery.');
     const order = await this.prisma.$transaction(async (tx) => {
       const cart = await tx.cartItem.findMany({ where: { userId: me.id }, include: { variant: { include: { product: true } } } });
       if (!cart.length) throw new BadRequestException('Cart is empty');
@@ -65,6 +65,12 @@ export class OrdersController {
     });
     if (!prepaid) return order;
 
+    if (this.razorpay.demo) {
+      const gatewayOrderId = `demo_${order.orderNo}`;
+      await this.prisma.order.update({ where: { id: order.id }, data: { gatewayOrderId } });
+      return { ...order, payment: { demo: true, key: '', gatewayOrderId, amount: order.total * 100, currency: 'INR' } };
+    }
+
     try {
       const rp = await this.razorpay.createOrder(order.total, order.orderNo);
       await this.prisma.order.update({ where: { id: order.id }, data: { gatewayOrderId: rp.id } });
@@ -92,9 +98,29 @@ export class OrdersController {
     });
   }
 
+  /** Demo-mode stand-in for the gateway callback; refused whenever real Razorpay keys are configured. */
+  @Roles('CUSTOMER')
+  @Post('mine/:id/demo-pay') async demoPay(@Param('id') id: string, @CurrentUser() me: AuthUser) {
+    if (!this.razorpay.demo) throw new BadRequestException('Demo payments are disabled');
+    const o = await this.prisma.order.findUnique({ where: { id } });
+    if (!o) throw new NotFoundException();
+    if (o.userId !== me.id) throw new ForbiddenException();
+    if (o.paymentStatus === 'PAID') return o;
+    if (o.status !== 'PENDING_PAYMENT') throw new BadRequestException('This order is not awaiting payment');
+    return this.prisma.$transaction(async (tx) => {
+      await tx.cartItem.deleteMany({ where: { userId: me.id } });
+      return tx.order.update({ where: { id }, data: { status: 'PLACED', paymentStatus: 'PAID', gatewayPaymentId: `demo_pay_${Date.now()}` }, include: { items: true } });
+    });
+  }
+
   @Roles('CUSTOMER')
   @Get('mine') mine(@CurrentUser() me: AuthUser) {
-    return this.prisma.order.findMany({ where: { userId: me.id }, include: { items: true }, orderBy: { createdAt: 'desc' } });
+    return this.prisma.order.findMany({
+      where: { userId: me.id },
+      // Include the product's image, slug and colour so the orders page can show a thumbnail.
+      include: { items: { include: { variant: { select: { product: { select: { name: true, slug: true, imageUrl: true, color: true } } } } } } },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
   @Roles('CUSTOMER')

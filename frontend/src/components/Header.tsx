@@ -56,7 +56,7 @@ export default function Header() {
         </div>
         <div className={`overflow-hidden bg-white text-neutral-900 transition-all duration-500 ${search ? 'max-h-24 border-t border-neutral-100 opacity-100' : 'max-h-0 opacity-0'}`}>
           <form className="mx-auto max-w-2xl px-4 py-5" onSubmit={(e) => { e.preventDefault(); const q = new FormData(e.currentTarget).get('q'); router.push(`/shop?q=${encodeURIComponent(String(q))}`); }}>
-            <input name="q" autoFocus={search} className="w-full border-b border-neutral-300 bg-transparent py-2 font-display text-2xl outline-none placeholder:text-neutral-400 focus:border-neutral-900" placeholder="Search the collection…" />
+            <div className="relative"><SearchIcon className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-neutral-400" /><input name="q" autoFocus={search} className="input input-search py-3.5 pl-12 text-base" placeholder="Search the collection…" /></div>
           </form>
         </div>
       </header>

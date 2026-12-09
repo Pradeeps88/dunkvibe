@@ -1,8 +1,9 @@
 'use client';
 import { FormEvent, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Address, api } from '@/lib/api';
 import { useToast } from '@/components/Toast';
-import { CloseIcon, PinIcon } from '@/components/Icons';
+import { CheckIcon, CloseIcon, PinIcon, PlusIcon } from '@/components/Icons';
 
 const STATES = ['Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh',
   'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand',
@@ -41,7 +42,11 @@ export default function AddressesPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><h1 className="font-display text-3xl">Saved addresses</h1>
           <p className="mt-1 text-sm text-neutral-500">Save up to 10 addresses. Your default one is filled in at checkout.</p></div>
-        <button className="btn" onClick={() => setEdit({ f: { ...EMPTY } })}>+ Add new address</button>
+        <button onClick={() => setEdit({ f: { ...EMPTY } })}
+          className="btn-pill">
+          <span className="btn-pill-icon spin"><PlusIcon /></span>
+          Add new address
+        </button>
       </div>
 
       {list === null ? <p className="mt-8 text-neutral-500">Loading…</p> : list.length === 0 ? (
@@ -72,8 +77,9 @@ export default function AddressesPage() {
         </div>
       )}
 
-      {edit && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setEdit(null)}>
+      {/* Portal to <body> so the backdrop covers the whole screen, not just the animated page area. */}
+      {edit && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setEdit(null)}>
           <form onSubmit={save} onClick={(e) => e.stopPropagation()}
             className="max-h-[92vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl">
             <div className="flex items-center justify-between">
@@ -100,9 +106,10 @@ export default function AddressesPage() {
               <option value="">Select state</option>{STATES.map((s) => <option key={s}>{s}</option>)}
             </select>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.f.isDefault} onChange={(e) => set('isDefault', e.target.checked)} /> Make this my default address</label>
-            <button className="btn w-full" disabled={busy}>{busy ? 'Saving…' : 'Save address'}</button>
+            <button className="btn-pill w-full" disabled={busy}><span className="btn-pill-icon"><CheckIcon /></span>{busy ? 'Saving…' : 'Save address'}</button>
           </form>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
