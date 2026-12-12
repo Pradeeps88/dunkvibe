@@ -32,8 +32,8 @@ function Shell({ children }: { children: ReactNode }) {
           </Link>
         </div>
 
-        <div className="grid gap-8 md:grid-cols-[270px_1fr]">
-          <aside className="md:sticky md:top-24 md:self-start">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-[270px_minmax(0,1fr)]">
+          <aside className="min-w-0 md:sticky md:top-24 md:self-start">
             {/* member card */}
             <div className="relative overflow-hidden rounded-2xl bg-[#0b0b0b] p-5 text-white shadow-[0_20px_40px_-20px_rgba(0,0,0,0.5)]">
               <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-[#c8a15a]/25 blur-2xl" />

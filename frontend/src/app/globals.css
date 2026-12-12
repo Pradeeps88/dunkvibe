@@ -5,6 +5,8 @@
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* Never allow sideways scrolling. Set on <main>, not html/body: on the root it can stop the page scrolling. */
 main { max-width: 100%; overflow-x: clip; }
+/* Grid items may shrink to their column, so a wide child (e.g. a scrollable strip or table) can't stretch the layout. */
+.grid > * { min-width: 0; }
 body { -webkit-tap-highlight-color: transparent; }
 /* iPhones zoom the page when a form field's text is under 16px; use 16px on small screens. */
 @media (max-width: 767px) { input:not([type='checkbox']):not([type='radio']), select, textarea, .input { font-size: 16px; } }

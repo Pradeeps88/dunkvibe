@@ -31,8 +31,8 @@ export function Stats() {
           {orders.length === 0 ? <p className="text-sm text-neutral-500">No orders yet.</p> : (
             <div className="divide-y">{orders.map((o) => (
               <div key={o.id} className="flex items-center justify-between gap-3 py-3 text-sm">
-                <div><div className="font-semibold">#{o.orderNo}</div><div className="text-xs text-neutral-500">{o.user?.name} · {new Date(o.createdAt).toLocaleDateString()}</div></div>
-                <div className="flex items-center gap-3"><span className="font-semibold">{inr(o.total)}</span><StatusBadge s={o.status} /></div>
+                <div className="min-w-0"><div className="truncate font-semibold">#{o.orderNo}</div><div className="truncate text-xs text-neutral-500">{o.user?.name} · {new Date(o.createdAt).toLocaleDateString()}</div></div>
+                <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3"><span className="font-semibold">{inr(o.total)}</span><StatusBadge s={o.status} /></div>
               </div>
             ))}</div>
           )}
@@ -124,7 +124,7 @@ export function UsersPanel() {
         <div className="mb-3 flex justify-between"><h2 className="text-lg font-bold">Users</h2>
           <select className="input max-w-[160px]" value={role} onChange={(e) => setRole(e.target.value)}><option value="">All roles</option><option>CUSTOMER</option><option>ADMIN</option></select>
         </div>
-        <table className="w-full">
+        <table className="w-full min-w-[640px]">
           <thead><tr><th className="th">Name</th><th className="th">Email</th><th className="th">Role</th><th className="th">Status</th><th className="th"></th></tr></thead>
           <tbody>{users.map((u) => (
             <tr key={u.id}>
@@ -245,7 +245,7 @@ export function Audit() {
   useEffect(() => { api('/admin/audit').then(setLogs); }, []);
   return (
     <div className="card overflow-x-auto"><h2 className="mb-3 text-lg font-bold">Audit log</h2>
-      <table className="w-full"><thead><tr><th className="th">When</th><th className="th">Who</th><th className="th">Action</th><th className="th">Entity</th></tr></thead>
+      <table className="w-full min-w-[560px]"><thead><tr><th className="th">When</th><th className="th">Who</th><th className="th">Action</th><th className="th">Entity</th></tr></thead>
         <tbody>{logs.map((l) => <tr key={l.id}><td className="td">{new Date(l.createdAt).toLocaleString()}</td><td className="td">{l.user.name} ({l.user.role})</td><td className="td">{l.action}</td><td className="td text-xs">{l.entity} {l.entityId}</td></tr>)}</tbody>
       </table>
     </div>

@@ -91,7 +91,7 @@ export default function MasterManager({ kind }: { kind: MasterKind }) {
           <h3 className="font-semibold">{m.title}</h3>
           <div className="relative w-full max-w-[240px]"><SearchIcon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" width="16" height="16" /><input className="input input-search py-2.5" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         </div>
-        <table className="w-full">
+        <table className="w-full min-w-[560px]">
           <thead><tr><th className="th w-24 pl-5">Order</th>{m.hasColor && <th className="th">Swatch</th>}<th className="th">Name</th>{isCat && <th className="th">Products</th>}<th className="th">Status</th><th className="th pr-5 text-right">Actions</th></tr></thead>
           <tbody>
             {!shown && Array.from({ length: 4 }).map((_, i) => <tr key={i}><td colSpan={6} className="td px-5"><div className="skeleton h-6" /></td></tr>)}

@@ -45,7 +45,7 @@ export default function Header() {
           <Link href="/" aria-label="DUNK VIBES home" className="block transition-opacity hover:opacity-80">
             <img src={clear ? '/brand/logo-white.png' : '/brand/logo-black.png'} alt="DUNK VIBES — Wear your vibe" className="h-11 w-auto md:h-[52px]" />
           </Link>
-          <div className="flex items-center justify-end gap-5">
+          <div className="flex items-center justify-end gap-3 sm:gap-5">
             <button onClick={() => setSearch((s) => !s)} aria-label="Search" className="transition hover:opacity-60"><SearchIcon strokeWidth="1.3" /></button>
             <UserMenu light={clear} />
             {(!user || user.role === 'CUSTOMER') && (
