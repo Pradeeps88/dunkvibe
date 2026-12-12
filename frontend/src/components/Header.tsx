@@ -1,10 +1,11 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { BagIcon, CloseIcon, LogoutIcon, MenuIcon, SearchIcon } from './Icons';
 import UserMenu from './account/UserMenu';
+import SearchPanel from './SearchPanel';
 import { ACCOUNT_NAV, initials } from './account/nav';
 
 const NAV = [
@@ -21,6 +22,7 @@ export default function Header() {
   const [search, setSearch] = useState(false);
   const [bump, setBump] = useState(false);
   const prev = useRef(cartCount);
+  const closeSearch = useCallback(() => setSearch(false), []);
 
   useEffect(() => { const f = () => setScrolled(window.scrollY > 10); f(); window.addEventListener('scroll', f); return () => window.removeEventListener('scroll', f); }, []);
   useEffect(() => { setOpen(false); setSearch(false); }, [path]);
@@ -54,11 +56,7 @@ export default function Header() {
             )}
           </div>
         </div>
-        <div className={`overflow-hidden bg-white text-neutral-900 transition-all duration-500 ${search ? 'max-h-24 border-t border-neutral-100 opacity-100' : 'max-h-0 opacity-0'}`}>
-          <form className="mx-auto max-w-2xl px-4 py-5" onSubmit={(e) => { e.preventDefault(); const q = new FormData(e.currentTarget).get('q'); router.push(`/shop?q=${encodeURIComponent(String(q))}`); }}>
-            <div className="relative"><SearchIcon className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-neutral-400" /><input name="q" autoFocus={search} className="input input-search py-3.5 pl-12 text-base" placeholder="Search the collection…" /></div>
-          </form>
-        </div>
+        <SearchPanel open={search} onClose={closeSearch} />
       </header>
 
       {/* Mobile drawer */}
