@@ -136,7 +136,7 @@ export default function ProductPage() {
           the animated "You may also like" cards) can ever be drawn on top of it, in any browser. */}
       <div className="h-24 md:hidden" aria-hidden />
       {mounted && createPortal(
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 px-4 pt-3 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.15)] backdrop-blur [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white px-4 pt-3 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.15)] [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
           <div className="mx-auto max-w-xl">{actions}</div>
         </div>,
         document.body,

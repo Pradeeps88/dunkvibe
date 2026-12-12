@@ -34,7 +34,7 @@ export default function Header() {
 
   return (
     <>
-      <header className={`sticky top-0 z-40 transition-colors duration-500 ${clear ? 'bg-transparent text-white' : 'border-b border-neutral-200/70 bg-white/90 text-neutral-900 backdrop-blur-xl'}`}>
+      <header className={`sticky top-0 z-40 transition-colors duration-500 ${clear ? 'bg-transparent text-white' : 'border-b border-neutral-200 bg-white text-neutral-900'}`}>
         <div className="mx-auto grid h-[72px] max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 md:px-6">
           <div className="flex items-center">
             <button className="lg:hidden" onClick={() => setOpen(true)} aria-label="Menu"><MenuIcon strokeWidth="1.3" /></button>

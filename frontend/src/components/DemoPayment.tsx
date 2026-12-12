@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { inr } from '@/lib/api';
 
 type Tab = 'upi' | 'card' | 'netbanking';
@@ -25,7 +26,7 @@ export default function DemoPayment({ amount, start, onPay, onClose }: { amount:
   const tabs: [Tab, string][] = [['upi', 'UPI'], ['card', 'Card'], ['netbanking', 'Netbanking']];
   const input = 'w-full rounded-md border border-neutral-300 px-3 py-2.5 text-sm outline-none focus:border-[#111]';
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
       <div className="w-full max-w-[400px] animate-fade-up overflow-hidden rounded-xl bg-white text-neutral-900 shadow-2xl">
         {/* header */}
@@ -116,6 +117,7 @@ export default function DemoPayment({ amount, start, onPay, onClose }: { amount:
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

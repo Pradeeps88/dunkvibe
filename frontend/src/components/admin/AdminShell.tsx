@@ -113,7 +113,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           </aside>
         </div>
         <div className="lg:pl-64">
-          <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-neutral-200 bg-white/90 px-4 backdrop-blur md:px-8">
+          <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-neutral-200 bg-white px-4 md:px-8">
             <button className="lg:hidden" onClick={() => setMobile(true)}><MenuIcon /></button>
             <div>
               <div className="text-[11px] text-neutral-400">Admin{crumbs.map((c) => <span key={c}> / {c.replace(/-/g, ' ')}</span>)}</div>

@@ -2,7 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: #fff; }
+html, body { overscroll-behavior-y: none; }
 /* Never allow sideways scrolling. Set on <main>, not html/body: on the root it can stop the page scrolling. */
 main { max-width: 100%; overflow-x: clip; }
 /* Grid items may shrink to their column, so a wide child (e.g. a scrollable strip or table) can't stretch the layout. */
