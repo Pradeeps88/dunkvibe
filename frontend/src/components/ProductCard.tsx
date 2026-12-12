@@ -1,13 +1,38 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Product, inr } from '@/lib/api';
+import { Product, imgUrl, inr } from '@/lib/api';
 import ProductImage from './ProductImage';
 import { HeartIcon } from './Icons';
 
+// Brightness of the bottom of each product photo, cached per image URL.
+const toneCache = new Map<string, 'light' | 'dark'>();
+function sampleTone(src: string, done: (t: 'light' | 'dark') => void) {
+  const hit = toneCache.get(src); if (hit) return done(hit);
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = 24; c.height = 8;
+      const ctx = c.getContext('2d')!;
+      // Bottom quarter of the image, where the sizes sit.
+      ctx.drawImage(img, 0, img.naturalHeight * 0.75, img.naturalWidth, img.naturalHeight * 0.25, 0, 0, 24, 8);
+      const d = ctx.getImageData(0, 0, 24, 8).data; let sum = 0;
+      for (let i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      const t = sum / (d.length / 4) > 150 ? 'light' : 'dark';
+      toneCache.set(src, t); done(t);
+    } catch { done('dark'); } // image from another site that blocks reading: white sizes with a shadow
+  };
+  img.onerror = () => done('dark');
+  img.src = src;
+}
+
 export default function ProductCard({ p }: { p: Product }) {
   const [liked, setLiked] = useState(false);
+  // No photo means the light illustrated placeholder, so default to black sizes.
+  const [tone, setTone] = useState<'light' | 'dark'>(p.imageUrl ? 'dark' : 'light');
+  useEffect(() => { if (p.imageUrl) sampleTone(imgUrl(p.imageUrl), setTone); }, [p.imageUrl]);
   const router = useRouter();
   const off = Math.round(((p.mrp - p.price) / p.mrp) * 100);
   const stock = p.variants.reduce((s, v) => s + v.stock, 0);
@@ -21,14 +46,19 @@ export default function ProductCard({ p }: { p: Product }) {
           className={`absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow backdrop-blur transition-all hover:scale-110 ${liked ? 'text-brand-accent' : ''}`}>
           <HeartIcon fill={liked ? 'currentColor' : 'none'} className={liked ? 'animate-pop' : ''} />
         </button>
-        <div className="absolute inset-x-3 bottom-3 translate-y-[150%] transition-transform duration-500 ease-out group-hover:translate-y-0">
-          <div className="bg-white/95 p-2 text-xs font-bold text-neutral-900 backdrop-blur"><div className="mb-1 text-center text-[9px] uppercase tracking-[0.2em] text-neutral-400">Quick pick size</div><div className="flex justify-center gap-1">
+        {/* Transparent size picker: black or white sizes depending on how light the bottom of the photo is. */}
+        <div className="absolute inset-x-3 bottom-3 translate-y-[150%] opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100">
+          <div className="flex flex-wrap justify-center gap-1.5">
             {p.variants.map((v) => (
               <button key={v.id} type="button" disabled={!v.stock} title={v.stock ? `Select ${v.size}` : 'Out of stock'}
                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); router.push(`/product/${p.slug}?size=${encodeURIComponent(v.size)}`); }}
-                className={`rounded-md px-2 py-1 transition-all ${v.stock ? 'hover:scale-110 hover:bg-black hover:text-white' : 'cursor-not-allowed !text-neutral-300 line-through'}`}>{v.size}</button>
+                className={`flex h-8 min-w-8 items-center justify-center rounded-full border px-2 text-[11px] font-bold transition-all duration-200 ${
+                  tone === 'light'
+                    ? 'border-neutral-900/70 text-neutral-900 hover:bg-neutral-900 hover:text-white'
+                    : 'border-white/80 text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)] hover:bg-white hover:text-neutral-900 hover:[text-shadow:none]'
+                } ${v.stock ? 'hover:scale-110' : 'cursor-not-allowed line-through opacity-40'}`}>{v.size}</button>
             ))}
-          </div></div>
+          </div>
         </div>
       </div>
       <div className="mt-3 px-1">
