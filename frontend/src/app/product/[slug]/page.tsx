@@ -65,7 +65,7 @@ export default function ProductPage() {
         <div className="animate-fade-in md:sticky md:top-28 md:self-start">
           <div className="group relative overflow-hidden rounded-3xl bg-neutral-100 ring-1 ring-black/5">{off > 0 && <span className="absolute left-4 top-4 z-10 rounded-full bg-brand px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white">{off}% off</span>}<ProductImage p={p} className="transition duration-700 group-hover:scale-105" /></div>
         </div>
-        <div className="animate-fade-up pb-24 md:pb-0">
+        <div className="animate-fade-in pb-28 md:pb-0">
           <p className="eyebrow">{p.category.name}</p>
           <h1 className="mt-3 font-display text-3xl md:text-5xl">{p.name}</h1>
           <div className="mt-3 flex items-center gap-1 text-sm"><span className="text-amber-500">★★★★★</span><span className="text-neutral-500">4.8 · 120+ reviews</span></div>
@@ -89,10 +89,17 @@ export default function ProductPage() {
             <div className="mt-2 h-5 text-sm">{v && (v.stock <= 5 ? <span className="animate-fade-in font-semibold text-brand-accent">🔥 Hurry! Only {v.stock} left</span> : <span className="animate-fade-in text-green-600">✓ In stock</span>)}</div>
           </div>
 
-          <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-white/95 p-3 backdrop-blur md:static md:mt-6 md:border-0 md:bg-transparent md:p-0">
-            <div className="grid grid-cols-2 gap-3">
-              <button onClick={() => add()} disabled={!!busy} className="btn w-full border-2 border-black bg-white py-4 text-base text-black hover:bg-neutral-100"><BagIcon /> {busy === 'cart' ? 'Adding…' : 'Add to cart'}</button>
-              <button onClick={() => add(true)} disabled={!!busy} className="btn w-full py-4 text-base">{busy === 'buy' ? 'Please wait…' : `Buy now · ${inr(p.price)}`}</button>
+          {/* On phones this bar is pinned to the bottom of the screen; on desktop it sits inline. */}
+          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 px-4 pt-3 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.15)] backdrop-blur [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] md:static md:mt-6 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
+            <div className="mx-auto flex max-w-xl gap-2.5 md:max-w-none md:gap-3">
+              <button onClick={() => add()} disabled={!!busy}
+                className="btn h-12 flex-1 whitespace-nowrap border border-neutral-900 bg-white px-3 text-[11px] text-neutral-900 shadow-none hover:bg-neutral-900 hover:text-white md:h-14 md:px-6 md:text-xs">
+                <BagIcon width="18" height="18" /> {busy === 'cart' ? 'Adding…' : 'Add to cart'}
+              </button>
+              <button onClick={() => add(true)} disabled={!!busy}
+                className="btn h-12 flex-1 whitespace-nowrap px-3 text-[11px] md:h-14 md:px-6 md:text-xs">
+                {busy === 'buy' ? 'Please wait…' : <>Buy now<span className="hidden sm:inline">&nbsp;· {inr(p.price)}</span></>}
+              </button>
             </div>
           </div>
 

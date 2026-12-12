@@ -17,7 +17,7 @@ export default {
         gradient: { '0%,100%': { backgroundPosition: '0% 50%' }, '50%': { backgroundPosition: '100% 50%' } },
       },
       animation: {
-        'fade-up': 'fadeUp .7s cubic-bezier(.2,.7,.2,1) both', 'fade-in': 'fadeIn .5s ease both',
+        'fade-up': 'fadeUp .7s cubic-bezier(.2,.7,.2,1) backwards', 'fade-in': 'fadeIn .5s ease both',
         float: 'float 6s ease-in-out infinite', marquee: 'marquee 25s linear infinite',
         pop: 'pop .4s ease', 'slide-in': 'slideIn .3s cubic-bezier(.2,.7,.2,1)', toast: 'toast .3s ease both',
         gradient: 'gradient 8s ease infinite',

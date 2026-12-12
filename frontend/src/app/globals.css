@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-/* Never allow sideways scrolling on phones. `clip` (unlike `hidden`) keeps the sticky header working. */
-html, body { max-width: 100%; overflow-x: clip; }
+/* Never allow sideways scrolling. Set on <main>, not html/body: on the root it can stop the page scrolling. */
+main { max-width: 100%; overflow-x: clip; }
 body { -webkit-tap-highlight-color: transparent; }
 /* iPhones zoom the page when a form field's text is under 16px; use 16px on small screens. */
 @media (max-width: 767px) { input:not([type='checkbox']):not([type='radio']), select, textarea, .input { font-size: 16px; } }
@@ -16,7 +16,7 @@ body::after { content: ''; pointer-events: none; position: fixed; inset: 0; z-in
 @keyframes kenburns { 0% { transform: scale(1.15); } 100% { transform: scale(1); } }
 .kenburns { animation: kenburns 14s cubic-bezier(.2,.6,.2,1) both; }
 @keyframes lineUp { 0% { transform: translateY(110%); } 100% { transform: none; } }
-.line-up { display: block; animation: lineUp 1.2s cubic-bezier(.2,.8,.2,1) both; }
+.line-up { display: block; animation: lineUp 1.2s cubic-bezier(.2,.8,.2,1) backwards; }
 ::selection { @apply bg-brand-accent text-white; }
 /* Consistent focus ring and form controls everywhere (storefront + admin). */
 :focus-visible { outline: 2px solid #a07a4f; outline-offset: 2px; }
