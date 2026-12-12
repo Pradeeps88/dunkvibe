@@ -46,7 +46,7 @@ export default function ProductCard({ p }: { p: Product }) {
           className={`absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow backdrop-blur transition-all hover:scale-110 ${liked ? 'text-brand-accent' : ''}`}>
           <HeartIcon fill={liked ? 'currentColor' : 'none'} className={liked ? 'animate-pop' : ''} />
         </button>
-        {/* Transparent size picker: one row, shown when the photo is hovered (always shown on touch screens).
+        {/* Transparent size picker: one row, shown when the photo is hovered.
             Sizes are black or white depending on how light the bottom of the photo is. */}
         <div className="pointer-events-none absolute inset-x-2 bottom-2 sm:inset-x-3 sm:bottom-3">
           <div className="flex flex-nowrap items-center justify-center gap-1 sm:gap-1.5">
@@ -54,11 +54,11 @@ export default function ProductCard({ p }: { p: Product }) {
               <button key={v.id} type="button" disabled={!v.stock} title={v.stock ? `Select ${v.size}` : 'Out of stock'}
                 style={{ transitionDelay: `${i * 45}ms` }}
                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); router.push(`/product/${p.slug}?size=${encodeURIComponent(v.size)}`); }}
-                className={`pointer-events-auto flex h-7 min-w-0 max-w-[2.6rem] flex-1 translate-y-3 items-center justify-center rounded-full border text-[10px] font-bold opacity-0 transition-all duration-300 ease-out group-hover/img:translate-y-0 group-hover/img:opacity-100 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100 sm:h-8 sm:text-[11px] ${
+                className={`pointer-events-auto flex h-7 min-w-0 max-w-[2.6rem] flex-1 translate-y-3 items-center justify-center rounded-full border text-[10px] font-bold opacity-0 transition-all duration-300 ease-out group-hover/img:translate-y-0 group-hover/img:opacity-100 sm:h-8 sm:text-[11px] ${
                   tone === 'light'
                     ? 'border-neutral-900/60 bg-white/25 text-neutral-900 backdrop-blur-[3px] hover:border-neutral-900 hover:bg-neutral-900 hover:text-white'
                     : 'border-white/80 bg-black/15 text-white backdrop-blur-[3px] [text-shadow:0_1px_2px_rgba(0,0,0,0.5)] hover:border-white hover:bg-white hover:text-neutral-900 hover:[text-shadow:none]'
-                } ${v.stock ? 'hover:-translate-y-0.5 hover:shadow-lg' : 'cursor-not-allowed line-through group-hover/img:!opacity-40 [@media(hover:none)]:!opacity-40'}`}>
+                } ${v.stock ? 'hover:-translate-y-0.5 hover:shadow-lg' : 'cursor-not-allowed line-through group-hover/img:!opacity-40'}`}>
                 <span className="truncate px-0.5">{v.size}</span>
               </button>
             ))}
