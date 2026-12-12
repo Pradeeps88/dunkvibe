@@ -47,7 +47,7 @@ export default function Home() {
   return (
     <>
       {/* HERO — full-bleed campaign */}
-      <section className="relative -mt-[72px] h-screen h-[100svh] min-h-[620px] overflow-hidden bg-neutral-900 text-white">
+      <section className="relative -mt-[calc(72px+env(safe-area-inset-top))] h-screen h-[100svh] min-h-[620px] overflow-hidden bg-neutral-900 text-white">
         <img src={imgUrl(site.hero)} alt="DUNK VIBES collection" className="kenburns absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/20 to-black/70" />
         <div className="relative flex h-full flex-col items-center justify-center px-4 text-center">

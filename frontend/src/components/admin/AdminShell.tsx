@@ -108,12 +108,12 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block">{sidebar}</aside>
         <div aria-hidden={!mobile} className={`fixed inset-0 z-50 transition-[visibility] duration-300 lg:hidden ${mobile ? 'visible' : 'pointer-events-none invisible'}`}>
           <div onClick={() => setMobile(false)} className={`absolute inset-0 bg-black/50 transition-opacity ${mobile ? 'opacity-100' : 'opacity-0'}`} />
-          <aside className={`absolute inset-y-0 left-0 w-72 transition-transform duration-300 ${mobile ? 'translate-x-0' : '-translate-x-full'}`}>
+          <aside className={`absolute inset-y-0 left-0 w-72 bg-neutral-950 pt-[env(safe-area-inset-top)] transition-transform duration-300 ${mobile ? 'translate-x-0' : '-translate-x-full'}`}>
             <button onClick={() => setMobile(false)} className="absolute right-3 top-6 z-10 text-white"><CloseIcon /></button>{sidebar}
           </aside>
         </div>
         <div className="lg:pl-64">
-          <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-neutral-200 bg-white px-4 md:px-8">
+          <header className="sticky top-0 z-30 box-content flex h-16 pt-[env(safe-area-inset-top)] items-center gap-4 border-b border-neutral-200 bg-white px-4 md:px-8">
             <button className="lg:hidden" onClick={() => setMobile(true)}><MenuIcon /></button>
             <div>
               <div className="text-[11px] text-neutral-400">Admin{crumbs.map((c) => <span key={c}> / {c.replace(/-/g, ' ')}</span>)}</div>

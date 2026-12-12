@@ -34,8 +34,8 @@ export default function Header() {
 
   return (
     <>
-      <div aria-hidden className="h-[72px]" />
-      <header className={`fixed left-0 right-0 top-0 z-40 transition-colors duration-500 ${clear ? 'bg-transparent text-white' : 'border-b border-neutral-200 bg-white text-neutral-900'}`}>
+      <div aria-hidden className="h-[calc(72px+env(safe-area-inset-top))]" />
+      <header className={`fixed left-0 right-0 top-0 z-40 pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] transition-colors duration-500 ${clear ? 'bg-transparent text-white' : 'border-b border-neutral-200 bg-white text-neutral-900'}`}>
         <div className="mx-auto grid h-[72px] max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 md:px-6">
           <div className="flex items-center">
             <button className="lg:hidden" onClick={() => setOpen(true)} aria-label="Menu"><MenuIcon strokeWidth="1.3" /></button>
@@ -63,7 +63,7 @@ export default function Header() {
       {/* Mobile drawer */}
       <div aria-hidden={!open} className={`fixed inset-0 z-50 transition-[visibility] duration-300 lg:hidden ${open ? 'visible' : 'pointer-events-none invisible'}`}>
         <div onClick={() => setOpen(false)} className={`absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`} />
-        <aside onClick={(e) => { if ((e.target as HTMLElement).closest("a,button")) setOpen(false); }} className={`absolute left-0 top-0 flex h-full w-[82%] max-w-sm flex-col overflow-y-auto bg-white p-6 shadow-2xl transition-transform duration-300 ease-out ${open ? 'translate-x-0' : '-translate-x-full'}`}>
+        <aside onClick={(e) => { if ((e.target as HTMLElement).closest("a,button")) setOpen(false); }} className={`absolute left-0 top-0 flex h-full w-[82%] max-w-sm flex-col overflow-y-auto bg-white p-6 pt-[calc(1.5rem+env(safe-area-inset-top))] shadow-2xl transition-transform duration-300 ease-out ${open ? 'translate-x-0' : '-translate-x-full'}`}>
           <div className="flex items-center justify-between">
             <img src="/brand/logo-black.png" alt="DUNK VIBES" className="h-10 w-auto" />
             <button onClick={() => setOpen(false)} aria-label="Close"><CloseIcon /></button>

@@ -8,7 +8,7 @@ html, body { overscroll-behavior-y: none; }
 main { max-width: 100%; overflow-x: clip; }
 /* Grid items may shrink to their column, so a wide child (e.g. a scrollable strip or table) can't stretch the layout. */
 .grid > * { min-width: 0; }
-body { -webkit-tap-highlight-color: transparent; }
+body { -webkit-tap-highlight-color: transparent; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 /* iPhones zoom the page when a form field's text is under 16px; use 16px on small screens. */
 @media (max-width: 767px) { input:not([type='checkbox']):not([type='radio']), select, textarea, .input { font-size: 16px; } }
 body { @apply bg-white font-sans text-neutral-900 antialiased; }
