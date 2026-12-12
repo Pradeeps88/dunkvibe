@@ -38,7 +38,7 @@ export default function ProductCard({ p }: { p: Product }) {
   const stock = p.variants.reduce((s, v) => s + v.stock, 0);
   return (
     <Link href={`/product/${p.slug}`} className="group block">
-      <div className="relative overflow-hidden rounded-2xl bg-neutral-100 ring-1 ring-black/5">
+      <div className="group/img relative overflow-hidden rounded-2xl bg-neutral-100 ring-1 ring-black/5">
         <ProductImage p={p} className="transition-transform duration-700 ease-out group-hover:scale-110" />
         {off > 0 && <span className="absolute left-3 top-3 rounded-full bg-brand px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">{off}% off</span>}
         {stock > 0 && stock < 15 && <span className="absolute bottom-14 left-3 rounded-full bg-brand-gold px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-black">Selling fast</span>}
@@ -46,17 +46,21 @@ export default function ProductCard({ p }: { p: Product }) {
           className={`absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow backdrop-blur transition-all hover:scale-110 ${liked ? 'text-brand-accent' : ''}`}>
           <HeartIcon fill={liked ? 'currentColor' : 'none'} className={liked ? 'animate-pop' : ''} />
         </button>
-        {/* Transparent size picker: black or white sizes depending on how light the bottom of the photo is. */}
-        <div className="absolute inset-x-3 bottom-3 translate-y-[150%] opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100">
-          <div className="flex flex-wrap justify-center gap-1.5">
-            {p.variants.map((v) => (
+        {/* Transparent size picker: one row, shown when the photo is hovered (always shown on touch screens).
+            Sizes are black or white depending on how light the bottom of the photo is. */}
+        <div className="pointer-events-none absolute inset-x-2 bottom-2 sm:inset-x-3 sm:bottom-3">
+          <div className="flex flex-nowrap items-center justify-center gap-1 sm:gap-1.5">
+            {p.variants.map((v, i) => (
               <button key={v.id} type="button" disabled={!v.stock} title={v.stock ? `Select ${v.size}` : 'Out of stock'}
+                style={{ transitionDelay: `${i * 45}ms` }}
                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); router.push(`/product/${p.slug}?size=${encodeURIComponent(v.size)}`); }}
-                className={`flex h-8 min-w-8 items-center justify-center rounded-full border px-2 text-[11px] font-bold transition-all duration-200 ${
+                className={`pointer-events-auto flex h-7 min-w-0 max-w-[2.6rem] flex-1 translate-y-3 items-center justify-center rounded-full border text-[10px] font-bold opacity-0 transition-all duration-300 ease-out group-hover/img:translate-y-0 group-hover/img:opacity-100 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100 sm:h-8 sm:text-[11px] ${
                   tone === 'light'
-                    ? 'border-neutral-900/70 text-neutral-900 hover:bg-neutral-900 hover:text-white'
-                    : 'border-white/80 text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)] hover:bg-white hover:text-neutral-900 hover:[text-shadow:none]'
-                } ${v.stock ? 'hover:scale-110' : 'cursor-not-allowed line-through opacity-40'}`}>{v.size}</button>
+                    ? 'border-neutral-900/60 bg-white/25 text-neutral-900 backdrop-blur-[3px] hover:border-neutral-900 hover:bg-neutral-900 hover:text-white'
+                    : 'border-white/80 bg-black/15 text-white backdrop-blur-[3px] [text-shadow:0_1px_2px_rgba(0,0,0,0.5)] hover:border-white hover:bg-white hover:text-neutral-900 hover:[text-shadow:none]'
+                } ${v.stock ? 'hover:-translate-y-0.5 hover:shadow-lg' : 'cursor-not-allowed line-through group-hover/img:!opacity-40 [@media(hover:none)]:!opacity-40'}`}>
+                <span className="truncate px-0.5">{v.size}</span>
+              </button>
             ))}
           </div>
         </div>
