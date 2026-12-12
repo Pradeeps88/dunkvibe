@@ -2,7 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Never allow sideways scrolling on phones. `clip` (unlike `hidden`) keeps the sticky header working. */
+html, body { max-width: 100%; overflow-x: clip; }
+body { -webkit-tap-highlight-color: transparent; }
+/* iPhones zoom the page when a form field's text is under 16px; use 16px on small screens. */
+@media (max-width: 767px) { input:not([type='checkbox']):not([type='radio']), select, textarea, .input { font-size: 16px; } }
 body { @apply bg-white font-sans text-neutral-900 antialiased; }
 h1, h2, h3 { font-weight: 500; letter-spacing: -0.01em; }
 body::after { content: ''; pointer-events: none; position: fixed; inset: 0; z-index: 90; opacity: .035;

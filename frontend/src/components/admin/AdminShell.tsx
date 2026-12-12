@@ -106,7 +106,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     <Guard role="ADMIN">
       <div className="min-h-screen bg-neutral-50">
         <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block">{sidebar}</aside>
-        <div className={`fixed inset-0 z-50 lg:hidden ${mobile ? '' : 'pointer-events-none'}`}>
+        <div aria-hidden={!mobile} className={`fixed inset-0 z-50 transition-[visibility] duration-300 lg:hidden ${mobile ? 'visible' : 'pointer-events-none invisible'}`}>
           <div onClick={() => setMobile(false)} className={`absolute inset-0 bg-black/50 transition-opacity ${mobile ? 'opacity-100' : 'opacity-0'}`} />
           <aside className={`absolute inset-y-0 left-0 w-72 transition-transform duration-300 ${mobile ? 'translate-x-0' : '-translate-x-full'}`}>
             <button onClick={() => setMobile(false)} className="absolute right-3 top-6 z-10 text-white"><CloseIcon /></button>{sidebar}
