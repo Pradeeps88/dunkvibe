@@ -34,7 +34,7 @@ function Shop() {
           {items && <p className="mt-3 animate-fade-in text-sm text-white/60">{items.length} {items.length === 1 ? 'product' : 'products'} · Free shipping above ₹999</p>}
         </div>
       </div>
-      <div className="sticky top-[68px] z-30 border-b border-neutral-100 bg-white/90 backdrop-blur-xl md:top-[76px]">
+      <div className="sticky top-[72px] z-30 border-b border-neutral-100 bg-white/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:px-6">
           <div className="flex items-center justify-end gap-2 md:ml-auto">
             {q && (
