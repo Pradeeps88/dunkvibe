@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { api, PaymentMethod } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import { CheckIcon, CloseIcon, ShieldIcon } from '@/components/Icons';
+import { useScrollLock } from '@/hooks/useScrollLock';
 
 const BRANDS = ['Visa', 'Mastercard', 'RuPay', 'Amex', 'Other'] as const;
 const SKIN: Record<string, string> = {
@@ -61,6 +62,7 @@ export default function PaymentsPage() {
   const [list, setList] = useState<PaymentMethod[] | null>(null);
   const [f, setF] = useState<typeof EMPTY | null>(null);
   const [busy, setBusy] = useState(false);
+  useScrollLock(!!f);
   const load = () => api<PaymentMethod[]>('/me/payment-methods').then(setList);
   useEffect(() => { load(); }, []);
 
@@ -164,7 +166,7 @@ export default function PaymentsPage() {
 
       {f && createPortal(
         <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setF(null)}>
-          <form onSubmit={save} onClick={(e) => e.stopPropagation()} className="max-h-[94vh] w-full max-w-md space-y-4 overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl">
+          <form onSubmit={save} onClick={(e) => e.stopPropagation()} className="max-h-[94vh] w-full max-w-md space-y-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-2xl">{f.type === 'UPI' ? 'Add UPI ID' : 'Add a card'}</h2>
               <button type="button" onClick={() => setF(null)} aria-label="Close"><CloseIcon /></button>

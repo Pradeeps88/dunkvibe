@@ -2,16 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: #fff; }
-html, body { overscroll-behavior-y: none; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: #fff; }
+@media (prefers-reduced-motion: no-preference) { html:focus-within { scroll-behavior: smooth; } }
+/* Overlay scroll lock (see hooks/useScrollLock): overflow on the root scroller works in every browser, incl. iOS Safari. */
+html.scroll-locked { overflow: hidden; padding-right: var(--sbw, 0px); }
 /* Never allow sideways scrolling. Set on <main>, not html/body: on the root it can stop the page scrolling. */
 main { max-width: 100%; overflow-x: clip; }
 /* Grid items may shrink to their column, so a wide child (e.g. a scrollable strip or table) can't stretch the layout. */
 .grid > * { min-width: 0; }
-body { -webkit-tap-highlight-color: transparent; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+body { @apply bg-white font-sans text-neutral-900 antialiased; -webkit-tap-highlight-color: transparent; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 /* iPhones zoom the page when a form field's text is under 16px; use 16px on small screens. */
 @media (max-width: 767px) { input:not([type='checkbox']):not([type='radio']), select, textarea, .input { font-size: 16px; } }
-body { @apply bg-white font-sans text-neutral-900 antialiased; }
 h1, h2, h3 { font-weight: 500; letter-spacing: -0.01em; }
 body::after { content: ''; pointer-events: none; position: fixed; inset: 0; z-index: 90; opacity: .035;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
@@ -56,7 +57,7 @@ tbody tr:hover > .td { background-color: rgba(250, 248, 245, 0.9); }
 .reveal.in { opacity: 1; transform: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
-@media (prefers-reduced-motion: reduce) { *, .reveal { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
 
 @keyframes scrollline { 0% { transform: translateY(-100%); } 100% { transform: translateY(200%); } }
 

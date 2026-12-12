@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { inr } from '@/lib/api';
+import { useScrollLock } from '@/hooks/useScrollLock';
 
 type Tab = 'upi' | 'card' | 'netbanking';
 
@@ -16,6 +17,7 @@ export default function DemoPayment({ amount, start, onPay, onClose }: { amount:
   const [card, setCard] = useState({ number: '', expiry: '', cvv: '', name: '' });
   const [bank, setBank] = useState('');
   const [error, setError] = useState('');
+  useScrollLock(true);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,8 +29,8 @@ export default function DemoPayment({ amount, start, onPay, onClose }: { amount:
   const input = 'w-full rounded-md border border-neutral-300 px-3 py-2.5 text-sm outline-none focus:border-[#111]';
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-[400px] animate-fade-up overflow-hidden rounded-xl bg-white text-neutral-900 shadow-2xl">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto overscroll-contain bg-black/60 p-4 backdrop-blur-sm">
+      <div className="m-auto w-full max-w-[400px] animate-fade-up overflow-hidden rounded-xl bg-white text-neutral-900 shadow-2xl">
         {/* header */}
         <div className="flex items-center justify-between bg-[#111] px-5 py-4 text-white">
           <div className="flex items-center gap-3">

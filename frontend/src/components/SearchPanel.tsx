@@ -41,7 +41,7 @@ export default function SearchPanel({ open, onClose }: { open: boolean; onClose:
 
   return (
     <div className={`overflow-hidden bg-white text-neutral-900 transition-all duration-300 ${open ? 'max-h-[80vh] border-t border-neutral-100 opacity-100' : 'max-h-0 opacity-0'}`}>
-      <div className="mx-auto max-h-[80vh] max-w-2xl overflow-y-auto px-4 py-5">
+      <div className="mx-auto max-h-[80vh] max-w-2xl overflow-y-auto overscroll-contain px-4 py-5">
         <form onSubmit={submit} role="search" className="relative">
           <SearchIcon className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-neutral-400" />
           <input ref={input} type="search" enterKeyHint="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)}

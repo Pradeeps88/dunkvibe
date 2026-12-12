@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { Address, api } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import { CheckIcon, CloseIcon, PinIcon, PlusIcon } from '@/components/Icons';
+import { useScrollLock } from '@/hooks/useScrollLock';
 
 const STATES = ['Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh',
   'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand',
@@ -17,6 +18,7 @@ export default function AddressesPage() {
   const [list, setList] = useState<Address[] | null>(null);
   const [edit, setEdit] = useState<{ id?: string; f: Form } | null>(null);
   const [busy, setBusy] = useState(false);
+  useScrollLock(!!edit);
   const load = () => api<Address[]>('/me/addresses').then(setList);
   useEffect(() => { load(); }, []);
 
@@ -81,7 +83,7 @@ export default function AddressesPage() {
       {edit && createPortal(
         <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setEdit(null)}>
           <form onSubmit={save} onClick={(e) => e.stopPropagation()}
-            className="max-h-[92vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl">
+            className="max-h-[92vh] w-full max-w-lg space-y-3 overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-2xl">{edit.id ? 'Edit address' : 'Add new address'}</h2>
               <button type="button" onClick={() => setEdit(null)} aria-label="Close"><CloseIcon /></button>

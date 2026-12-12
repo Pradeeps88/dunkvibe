@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import Guard from '@/components/Guard';
 import { useAuth } from '@/lib/auth';
 import { CloseIcon, MenuIcon } from '@/components/Icons';
+import { useScrollLock } from '@/hooks/useScrollLock';
 
 const I = (d: string) => (p: any) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}><path d={d} /></svg>;
 const Icons = {
@@ -85,6 +86,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const [mobile, setMobile] = useState(false);
   const [menu, setMenu] = useState(false);
+  useScrollLock(mobile);
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => { setMobile(false); setMenu(false); }, [path]);
   useEffect(() => {
@@ -98,7 +100,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const sidebar = (
     <div className="flex h-full flex-col bg-neutral-950 px-3 py-6">
       <Link href="/admin" className="mb-8 block px-3"><img src="/brand/logo-white.png" alt="DUNK VIBES" className="h-12 w-auto" /></Link>
-      <div className="flex-1 overflow-y-auto"><Nav path={path} onNav={() => setMobile(false)} /></div>
+      <div className="flex-1 overflow-y-auto overscroll-contain"><Nav path={path} onNav={() => setMobile(false)} /></div>
     </div>
   );
 
