@@ -20,29 +20,19 @@ export default function Header() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [hidden, setHidden] = useState(false);
   const [search, setSearch] = useState(false);
   const [bump, setBump] = useState(false);
   const prev = useRef(cartCount);
   const closeSearch = useCallback(() => setSearch(false), []);
 
-  // Flipkart-style header: one passive, rAF-throttled listener. Hides on scroll down past the bar, reveals on scroll up.
+  // Header stays pinned and visible; only its look changes once the page scrolls.
   useEffect(() => {
-    let lastY = Math.max(0, window.scrollY), ticking = false;
-    const update = () => {
-      ticking = false;
-      const y = Math.max(0, window.scrollY); // ignore rubber-band overscroll
-      setScrolled(y > 10);
-      if (y <= 72) { setHidden(false); lastY = y; return; }
-      const dy = y - lastY;
-      if (Math.abs(dy) > 6) { setHidden(dy > 0); lastY = y; }
-    };
-    const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
-    update();
+    const onScroll = () => setScrolled(window.scrollY > 10);
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-  useEffect(() => { setOpen(false); setSearch(false); setHidden(false); }, [path]);
+  useEffect(() => { setOpen(false); setSearch(false); }, [path]);
   useScrollLock(open || search);
   useEffect(() => {
     if (cartCount > prev.current) { prev.current = cartCount; setBump(true); const t = setTimeout(() => setBump(false), 400); return () => clearTimeout(t); }
@@ -50,18 +40,12 @@ export default function Header() {
   }, [cartCount]);
 
   const clear = path === '/' && !scrolled && !search;
-  const hide = hidden && !open && !search && !clear;
-  // Lets sticky elements (e.g. the shop filter bar) move up with the header.
-  useEffect(() => {
-    document.documentElement.toggleAttribute('data-header-hidden', hide);
-    return () => document.documentElement.removeAttribute('data-header-hidden');
-  }, [hide]);
   if (path.startsWith('/admin') && path !== '/admin/login') return null;
 
   return (
     <>
       <div aria-hidden className="h-[calc(72px+env(safe-area-inset-top))]" />
-      <header className={`fixed left-0 right-0 top-0 z-40 pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] transition-[transform,background-color,color,border-color] duration-300 ease-out ${hide ? '-translate-y-[73px]' : ''} ${clear ? 'bg-transparent text-white' : 'border-b border-neutral-200 bg-white text-neutral-900'}`}>
+      <header className={`fixed left-0 right-0 top-0 z-40 pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] transition-[background-color,color,border-color] duration-300 ease-out ${clear ? 'bg-transparent text-white' : 'border-b border-neutral-200 bg-white text-neutral-900'}`}>
         <div className="mx-auto grid h-[72px] max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 md:px-6">
           <div className="flex items-center">
             <button className="lg:hidden" onClick={() => setOpen(true)} aria-label="Menu"><MenuIcon strokeWidth="1.3" /></button>
