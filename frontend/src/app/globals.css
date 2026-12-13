@@ -7,7 +7,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: #fff;
 /* Overlay scroll lock (see hooks/useScrollLock): overflow on the root scroller works in every browser, incl. iOS Safari. */
 html.scroll-locked { overflow: hidden; padding-right: var(--sbw, 0px); }
 /* Never allow sideways scrolling. Set on <main>, not html/body: on the root it can stop the page scrolling. */
-main { max-width: 100%; overflow-x: clip; }
+body > main { max-width: 100%; overflow-x: clip; }
 /* Grid items may shrink to their column, so a wide child (e.g. a scrollable strip or table) can't stretch the layout. */
 .grid > * { min-width: 0; }
 body { @apply bg-white font-sans text-neutral-900 antialiased; -webkit-tap-highlight-color: transparent; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
