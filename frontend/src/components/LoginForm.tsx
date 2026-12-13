@@ -66,20 +66,20 @@ export default function LoginForm({ portal }: { portal: Role }) {
               </div>
             </div>
             <div>
-              <div className="flex items-center justify-between">
-                <label className="field-label" htmlFor="login-password">Password</label>
-                {portal === 'CUSTOMER' && <Link href="/forgot-password" className="mb-1.5 text-xs font-semibold text-brand-accent hover:underline">Forgot password?</Link>}
-              </div>
+              <label className="field-label" htmlFor="login-password">Password</label>
               <div className="relative">
                 <svg className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
                 <input id="login-password" className="input pl-11 pr-16" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} required />
                 <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900">{show ? 'Hide' : 'Show'}</button>
               </div>
             </div>
-            <label className="flex w-fit cursor-pointer select-none items-center gap-2 text-sm text-neutral-600">
-              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4" />
-              Keep me signed in
-            </label>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <label className="flex w-fit cursor-pointer select-none items-center gap-2 text-sm text-neutral-600">
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4" />
+                Keep me signed in
+              </label>
+              {portal === 'CUSTOMER' && <Link href="/forgot-password" className="text-sm font-semibold text-brand-accent hover:underline">Forgot password?</Link>}
+            </div>
             {error && <p className="animate-fade-in rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
             <button className="btn w-full py-4" disabled={busy}>
               {busy ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : 'Sign in'}
