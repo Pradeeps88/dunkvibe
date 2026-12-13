@@ -1,4 +1,5 @@
 'use client';
+import EyeToggle from '@/components/EyeToggle';
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
@@ -49,11 +50,8 @@ export default function SettingsPage() {
       <div className="relative">
         <input type={show[k] ? 'text' : 'password'} autoComplete={auto} value={f[k]} required minLength={k === 'currentPassword' ? 1 : 8}
           onChange={(e) => setF({ ...f, [k]: e.target.value })}
-          className={`input pr-16 transition focus:border-[#c8a15a] focus:ring-2 focus:ring-[#c8a15a]/20 ${k === 'confirm' && mismatch ? '!border-red-400' : ''}`} />
-        <button type="button" onClick={() => setShow({ ...show, [k]: !show[k] })}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold uppercase tracking-wider text-neutral-400 transition hover:text-neutral-900">
-          {show[k] ? 'Hide' : 'Show'}
-        </button>
+          className={`input pr-12 transition focus:border-[#c8a15a] focus:ring-2 focus:ring-[#c8a15a]/20 ${k === 'confirm' && mismatch ? '!border-red-400' : ''}`} />
+        <EyeToggle shown={!!show[k]} onToggle={() => setShow({ ...show, [k]: !show[k] })} />
       </div>
     </label>
   );

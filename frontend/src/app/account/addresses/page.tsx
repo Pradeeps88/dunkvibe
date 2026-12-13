@@ -58,15 +58,15 @@ export default function AddressesPage() {
           <p className="text-sm text-neutral-500">Add one now for faster checkout.</p>
         </div>
       ) : (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
           {list.map((a) => (
             <div key={a.id} className={`card flex flex-col ${a.isDefault ? 'ring-2 ring-neutral-900' : ''}`}>
               <div className="flex items-center gap-2">
                 <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider">{a.label}</span>
                 {a.isDefault && <span className="rounded-full bg-neutral-900 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-white">Default</span>}
               </div>
-              <div className="mt-3 font-semibold">{a.fullName}</div>
-              <p className="mt-1 flex-1 text-sm leading-relaxed text-neutral-600">
+              <div className="mt-3 break-words font-semibold [overflow-wrap:anywhere]">{a.fullName}</div>
+              <p className="mt-1 flex-1 break-words text-sm leading-relaxed text-neutral-600 [overflow-wrap:anywhere]">
                 {a.line1}{a.line2 && `, ${a.line2}`}{a.landmark && `, near ${a.landmark}`}<br />{a.city}, {a.state} – {a.pincode}<br />Mobile: {a.phone}
               </p>
               <div className="mt-4 flex flex-wrap gap-4 border-t border-neutral-100 pt-3 text-sm font-medium">

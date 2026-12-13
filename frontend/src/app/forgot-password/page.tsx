@@ -1,4 +1,5 @@
 'use client';
+import EyeToggle from '@/components/EyeToggle';
 import { useEffect, useState, FormEvent } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -66,8 +67,8 @@ export default function ForgotPassword() {
           {devOtp && <p className="border border-dashed border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-800"><b>Development mode:</b> no email is sent. Your OTP is <button type="button" className="font-mono text-sm font-bold underline" onClick={() => setOtp(devOtp.split(''))}>{devOtp}</button> (click to fill).</p>}
           <div>
             <div className="relative">
-              <input className="input pr-16" type={show ? 'text' : 'password'} placeholder="New password" value={pw.a} onChange={(e) => setPw({ ...pw, a: e.target.value })} required />
-              <button type="button" onClick={() => setShow(!show)} className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-neutral-500">{show ? 'HIDE' : 'SHOW'}</button>
+              <input className="input pr-12" type={show ? 'text' : 'password'} placeholder="New password" value={pw.a} onChange={(e) => setPw({ ...pw, a: e.target.value })} required />
+              <EyeToggle shown={show} onToggle={() => setShow(!show)} />
             </div>
             <div className="mt-2 flex gap-1">{[0, 1, 2, 3].map((i) => <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${i < strength ? ['bg-red-400', 'bg-amber-400', 'bg-yellow-400', 'bg-green-500'][strength - 1] : 'bg-neutral-200'}`} />)}</div>
           </div>

@@ -181,7 +181,7 @@ function Checkout() {
                   <span className="rounded bg-neutral-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">{addr.label}</span>
                   {addr.isDefault && <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">Default</span>}
                 </div>
-                <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">{oneLine(addr)}</p>
+                <p className="mt-1.5 break-words text-sm leading-relaxed text-neutral-600 [overflow-wrap:anywhere]">{oneLine(addr)}</p>
                 <p className="mt-1 text-sm text-neutral-600">Mobile: <b className="text-neutral-900">{addr.phone}</b></p>
                 <button onClick={() => setPicker('add')} className="mt-3 text-sm font-semibold text-neutral-900 underline-offset-4 hover:underline">+ Add a new address</button>
               </div>
@@ -269,7 +269,7 @@ function Checkout() {
                     <input type="radio" name="addr" className="mt-1 h-4 w-4 accent-neutral-900" checked={tempSel === a.id} onChange={() => setTempSel(a.id)} />
                     <span className="min-w-0 text-sm">
                       <span className="font-semibold">{a.fullName}</span> <span className="ml-1 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase">{a.label}</span>
-                      <span className="mt-1 block text-neutral-600">{oneLine(a)}</span>
+                      <span className="mt-1 block break-words text-neutral-600 [overflow-wrap:anywhere]">{oneLine(a)}</span>
                       <span className="block text-neutral-600">Mobile: {a.phone}</span>
                     </span>
                   </label>

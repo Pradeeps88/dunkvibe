@@ -1,4 +1,5 @@
 'use client';
+import EyeToggle from '@/components/EyeToggle';
 import { useEffect, useRef, useState, FormEvent, KeyboardEvent, ClipboardEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -9,6 +10,7 @@ export default function Register() {
   const { register } = useAuth();
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
+  const [showPw, setShowPw] = useState(false);
   const [f, setF] = useState({ name: '', email: '', phone: '', password: '' });
   const [otp, setOtp] = useState<string[]>(Array(6).fill(''));
   const [err, setErr] = useState('');
@@ -86,7 +88,7 @@ export default function Register() {
               value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value.replace(/\D/g, '') })} required />
           </div>
           <div>
-            <input className="input" type="password" placeholder="Password (8+ chars, letters & numbers)" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required />
+            <div className="relative"><input className="input pr-12" type={showPw ? 'text' : 'password'} autoComplete="new-password" placeholder="Password (8+ chars, letters & numbers)" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required /><EyeToggle shown={showPw} onToggle={() => setShowPw(!showPw)} /></div>
             <div className="mt-2 flex gap-1">{[0, 1, 2, 3].map((i) => <div key={i} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${i < strength ? ['bg-red-400', 'bg-amber-400', 'bg-yellow-400', 'bg-green-500'][strength - 1] : 'bg-neutral-200'}`} />)}</div>
           </div>
           {err && <p className="animate-fade-in rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{err}</p>}

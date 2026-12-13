@@ -1,4 +1,5 @@
 'use client';
+import EyeToggle from '@/components/EyeToggle';
 import { useState, FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -69,8 +70,8 @@ export default function LoginForm({ portal }: { portal: Role }) {
               <label className="field-label" htmlFor="login-password">Password</label>
               <div className="relative">
                 <svg className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-                <input id="login-password" className="input pl-11 pr-16" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-                <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900">{show ? 'Hide' : 'Show'}</button>
+                <input id="login-password" className="input pl-11 pr-12" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                <EyeToggle shown={show} onToggle={() => setShow(!show)} />
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
