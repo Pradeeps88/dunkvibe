@@ -69,3 +69,7 @@ tbody tr:hover > .td { background-color: rgba(250, 248, 245, 0.9); }
 .showcase-marquee { animation: showcaseMarquee 40s linear infinite; }
 @keyframes showcaseBob { 0%,100% { translate: 0 0; } 50% { translate: 0 -10px; } }
 .showcase-bob { animation: showcaseBob 5s ease-in-out infinite; }
+
+/* Password boxes have our own eye button (EyeToggle), so hide the extra built-in one Edge adds. */
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear { display: none; }
