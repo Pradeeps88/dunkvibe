@@ -60,7 +60,7 @@ export default function AddressesPage() {
       ) : (
         <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
           {list.map((a) => (
-            <div key={a.id} className={`card flex flex-col ${a.isDefault ? 'ring-2 ring-neutral-900' : ''}`}>
+            <div key={a.id} className={`card flex flex-col ${a.isDefault ? '!border-neutral-900 ring-1 ring-inset ring-neutral-900' : ''}`}>
               <div className="flex items-center gap-2">
                 <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider">{a.label}</span>
                 {a.isDefault && <span className="rounded-full bg-neutral-900 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-white">Default</span>}
