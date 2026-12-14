@@ -1,21 +1,37 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Product, imgUrl } from '@/lib/api';
 
 // Product photos that have a short clip beside them (same name, .mp4), played while the card is hovered.
 const HOVER_VIDEOS = new Set(['black', 'navy', 'olive'].map((c) => `/products/dv-essential-tee-${c}.jpg`));
 const videoFor = (u?: string | null) => (u && HOVER_VIDEOS.has(u) ? u.replace(/\.jpg$/, '.mp4') : null);
 
-// Muted clip over the photo: starts from the beginning when `playing` turns on, fades out and pauses when off.
+// Slow or data-saving connections only fetch a clip once the pointer reaches the card.
+const slowNet = () => {
+  const c = (navigator as any).connection;
+  return !!c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType ?? ''));
+};
+
+// Muted clip over the photo. On good connections it starts downloading when the card scrolls into view, so hover
+// plays instantly; the photo stays visible until the clip is actually playing (no blank flash on slow networks).
 function HoverVideo({ src, playing }: { src: string; playing: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const v = ref.current; if (!v || slowNet()) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { v.preload = 'auto'; v.load(); io.disconnect(); } }, { rootMargin: '200px' });
+    io.observe(v);
+    return () => io.disconnect();
+  }, []);
   useEffect(() => {
     const v = ref.current; if (!v) return;
-    if (playing) { v.currentTime = 0; v.play().catch(() => {}); } else v.pause();
+    if (playing) { if (v.readyState > 0) v.currentTime = 0; v.play().catch(() => {}); }
+    else { v.pause(); setVisible(false); }
   }, [playing]);
   return (
     <video ref={ref} src={src} muted loop playsInline preload="none" aria-hidden
-      className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${playing ? 'opacity-100' : 'opacity-0'}`} />
+      onPlaying={() => setVisible(true)}
+      className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${playing && visible ? 'opacity-100' : 'opacity-0'}`} />
   );
 }
 

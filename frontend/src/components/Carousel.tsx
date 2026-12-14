@@ -74,6 +74,8 @@ export function BannerSlider({ slides, interval = 5500 }: { slides: Slide[]; int
     const t = setTimeout(() => go(1), interval);
     return () => clearTimeout(t);
   }, [i, paused, interval, go]);
+  // Fetch the next slide's photo while this one is showing, so slow connections never slide to a blank frame.
+  useEffect(() => { const im = new Image(); im.decoding = 'async'; im.src = slides[(i + 1) % n].img; }, [i, n, slides]);
 
   return (
     <section className="mx-auto max-w-7xl px-4 md:px-6" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
@@ -83,7 +85,7 @@ export function BannerSlider({ slides, interval = 5500 }: { slides: Slide[]; int
         <div className="flex h-full transition-transform duration-700 ease-[cubic-bezier(.7,0,.2,1)]" style={{ transform: `translateX(-${i * 100}%)` }}>
           {slides.map((s, k) => (
             <div key={s.title} className="relative h-full w-full shrink-0" aria-hidden={k !== i}>
-              <img src={s.img} alt="" loading={k === 0 ? 'eager' : 'lazy'} className={`absolute inset-0 h-full w-full object-cover transition-transform duration-[6000ms] ease-out ${k === i ? 'scale-105' : 'scale-100'}`} />
+              <img src={s.img} alt="" loading={k === 0 ? 'eager' : 'lazy'} decoding="async" className={`absolute inset-0 h-full w-full object-cover transition-transform duration-[6000ms] ease-out ${k === i ? 'scale-105' : 'scale-100'}`} />
               <div className={`absolute inset-0 ${s.align === 'right' ? 'bg-gradient-to-l' : 'bg-gradient-to-r'} from-black/75 via-black/30 to-transparent`} />
               <div className={`absolute inset-y-0 flex max-w-md flex-col justify-end p-6 text-white sm:justify-center md:p-14 ${s.align === 'right' ? 'right-0 items-end text-right' : 'left-0'}`}>
                 <p className={`text-[10px] font-medium uppercase tracking-[0.4em] text-white/75 transition-all delay-300 duration-700 ${k === i ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'}`}>{s.eyebrow}</p>
