@@ -30,6 +30,7 @@ function sampleTone(src: string, done: (t: 'light' | 'dark') => void) {
 
 export default function ProductCard({ p }: { p: Product }) {
   const [liked, setLiked] = useState(false);
+  const [hover, setHover] = useState(false);
   // No photo means the light illustrated placeholder, so default to black sizes.
   const [tone, setTone] = useState<'light' | 'dark'>(p.imageUrl ? 'dark' : 'light');
   useEffect(() => { if (p.imageUrl) sampleTone(imgUrl(p.imageUrl), setTone); }, [p.imageUrl]);
@@ -38,8 +39,9 @@ export default function ProductCard({ p }: { p: Product }) {
   const stock = p.variants.reduce((s, v) => s + v.stock, 0);
   return (
     <Link href={`/product/${p.slug}`} className="group block">
-      <div className="group/img relative overflow-hidden rounded-2xl bg-neutral-100 ring-1 ring-black/5">
-        <ProductImage p={p} className="transition-transform duration-700 ease-out group-hover:scale-110" />
+      <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+        className="group/img relative overflow-hidden rounded-2xl bg-neutral-100 ring-1 ring-black/5">
+        <ProductImage p={p} playing={hover} className="transition-transform duration-700 ease-out group-hover:scale-110" />
         {off > 0 && <span className="absolute left-3 top-3 rounded-full bg-brand px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">{off}% off</span>}
         {stock > 0 && stock < 15 && <span className="absolute bottom-14 left-3 rounded-full bg-brand-gold px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-black">Selling fast</span>}
         <button onClick={(e) => { e.preventDefault(); setLiked(!liked); }} aria-label="Wishlist"

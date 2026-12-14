@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { PRODUCT_PHOTOS, slugOf } from './images';
 
 const prisma = new PrismaClient();
 const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
@@ -44,7 +45,11 @@ async function main() {
     const cat = await prisma.category.upsert({ where: { slug }, update: {}, create: { name: catName, slug } });
     for (const [i, [name, price, mrp, color, description]] of items.entries()) {
       const pslug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      const exists = await prisma.product.findUnique({ where: { slug: pslug } });
+      // apply-images.ts renames some demo products; look for every slug this one may have had
+      // so a renamed product is not created again on the next start.
+      const photo = PRODUCT_PHOTOS.find((x) => x.old === pslug);
+      const slugs = photo ? [pslug, ...(photo.prev ?? []), slugOf(photo.name)] : [pslug];
+      const exists = await prisma.product.findFirst({ where: { slug: { in: slugs } } });
       if (exists) continue;
       await prisma.product.create({
         data: {

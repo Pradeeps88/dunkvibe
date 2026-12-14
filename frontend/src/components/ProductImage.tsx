@@ -1,4 +1,23 @@
+'use client';
+import { useEffect, useRef } from 'react';
 import { Product, imgUrl } from '@/lib/api';
+
+// Product photos that have a short clip beside them (same name, .mp4), played while the card is hovered.
+const HOVER_VIDEOS = new Set(['black', 'navy', 'olive'].map((c) => `/products/dv-essential-tee-${c}.jpg`));
+const videoFor = (u?: string | null) => (u && HOVER_VIDEOS.has(u) ? u.replace(/\.jpg$/, '.mp4') : null);
+
+// Muted clip over the photo: starts from the beginning when `playing` turns on, fades out and pauses when off.
+function HoverVideo({ src, playing }: { src: string; playing: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = ref.current; if (!v) return;
+    if (playing) { v.currentTime = 0; v.play().catch(() => {}); } else v.pause();
+  }, [playing]);
+  return (
+    <video ref={ref} src={src} muted loop playsInline preload="none" aria-hidden
+      className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${playing ? 'opacity-100' : 'opacity-0'}`} />
+  );
+}
 
 function shade(hex: string, amt: number) {
   const n = parseInt(hex.slice(1), 16);
@@ -8,7 +27,14 @@ function shade(hex: string, amt: number) {
 const isLight = (hex: string) => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150; };
 
 // Product photo, or a stylised garment illustration when none is uploaded.
-export default function ProductImage({ p, className = '' }: { p: Pick<Product, 'name' | 'color' | 'imageUrl'>; className?: string }) {
+export default function ProductImage({ p, className = '', playing = false }: { p: Pick<Product, 'name' | 'color' | 'imageUrl'>; className?: string; playing?: boolean }) {
+  const video = videoFor(p.imageUrl);
+  if (video) return (
+    <div className={`relative aspect-[3/4] w-full overflow-hidden bg-neutral-100 ${className}`}>
+      <img src={imgUrl(p.imageUrl)} alt={p.name} loading="lazy" className="h-full w-full object-cover" />
+      <HoverVideo src={video} playing={playing} />
+    </div>
+  );
   if (p.imageUrl) return <img src={imgUrl(p.imageUrl)} alt={p.name} loading="lazy" className={`aspect-[3/4] w-full bg-neutral-100 object-cover ${className}`} />;
   const light = isLight(p.color);
   const id = `g${p.color.slice(1)}`;
