@@ -11,7 +11,9 @@
 const SYNONYMS: string[][] = [
   ['tshirt', 'tee', 'tees', 'tshirts', 'top', 'tops'],
   ['hoodie', 'hoody', 'hood', 'hooded', 'sweatshirt', 'sweat', 'pullover', 'hoodies'],
-  ['jogger', 'joggers', 'pant', 'pants', 'trouser', 'trousers', 'trackpant', 'trackpants', 'track', 'cargo', 'cargos', 'bottom', 'bottoms', 'jeans'],
+  ['jeans', 'jean', 'denim', 'denims', 'pant', 'pants', 'trouser', 'trousers', 'bottom', 'bottoms'],
+  ['jacket', 'jackets', 'bomber', 'biker', 'coat', 'coats', 'outerwear'],
+  ['jogger', 'joggers', 'trackpant', 'trackpants', 'track', 'cargo', 'cargos'],
   ['shirt', 'shirts', 'formal', 'buttondown'],
   ['grey', 'gray', 'ash', 'charcoal'],
   ['black', 'jet'],

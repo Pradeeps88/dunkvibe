@@ -61,7 +61,7 @@ export default function Home() {
           </p>
           <div className="mt-10 flex animate-fade-up flex-wrap justify-center gap-3 [animation-delay:1100ms]">
             <Link href="/shop" className="btn bg-white text-black hover:bg-neutral-200">Shop the collection</Link>
-            <Link href="/shop?category=oversized-t-shirts" className="btn-outline border-white/60">Oversized tees</Link>
+            <Link href="/shop?category=t-shirts" className="btn-outline border-white/60">T-shirts</Link>
           </div>
         </div>
         <div className="absolute bottom-8 left-1/2 flex -translate-x-1/2 animate-fade-in flex-col items-center gap-3 text-[10px] uppercase tracking-[0.4em] text-white/60 [animation-delay:1600ms]">
@@ -159,7 +159,7 @@ export default function Home() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/shop" className="btn">Shop the look</Link>
-              <Link href="/shop?category=oversized-t-shirts" className="btn-outline text-neutral-900 hover:bg-neutral-900 hover:text-white">New tees</Link>
+              <Link href="/shop?category=t-shirts" className="btn-outline text-neutral-900 hover:bg-neutral-900 hover:text-white">New tees</Link>
             </div>
           </Reveal>
         </div>

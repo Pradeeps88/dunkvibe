@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { api, imgUrl, inr, Product } from '@/lib/api';
 import { CloseIcon, SearchIcon } from './Icons';
 
-const POPULAR = ['Oversized tee', 'Hoodie', 'Joggers', 'Black', 'Shirt'];
+const POPULAR = ['T-shirt', 'Jeans', 'Hoodie', 'Jacket', 'Black'];
 
 /** The site's one search box: live product suggestions as you type, Enter for all results. */
 export default function SearchPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -45,7 +45,7 @@ export default function SearchPanel({ open, onClose }: { open: boolean; onClose:
         <form onSubmit={submit} role="search" className="relative">
           <SearchIcon className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-neutral-400" />
           <input ref={input} type="search" enterKeyHint="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)}
-            aria-label="Search products" placeholder="Search tees, hoodies, joggers…" className="input input-search py-3.5 pl-12 pr-12 text-base [&::-webkit-search-cancel-button]:hidden" />
+            aria-label="Search products" placeholder="Search tees, jeans, hoodies, jackets…" className="input input-search py-3.5 pl-12 pr-12 text-base [&::-webkit-search-cancel-button]:hidden" />
           {q && <button type="button" aria-label="Clear search" onClick={() => { setQ(''); input.current?.focus(); }}
             className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-900"><CloseIcon width="16" height="16" /></button>}
         </form>

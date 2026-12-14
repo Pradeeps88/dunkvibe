@@ -5,26 +5,44 @@ import { PRODUCT_PHOTOS, slugOf } from './images';
 const prisma = new PrismaClient();
 const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 
+// The store's four sections, in menu order. T-shirt names are the original demo names;
+// apply-images.ts renames them to the DV Essential tees.
 const catalog: Record<string, [string, number, number, string, string][]> = {
-  'Oversized T-Shirts': [
+  'T-Shirts': [
     ['Midnight Drop Oversized Tee', 799, 1499, '#111827', '240 GSM heavyweight cotton with a relaxed drop-shoulder fit.'],
     ['Sandstorm Oversized Tee', 799, 1499, '#c2a878', 'Washed sand tone, boxy silhouette, ribbed crew neck.'],
     ['Olive Grid Oversized Tee', 849, 1599, '#556b2f', 'Utility olive with a subtle back grid print.'],
     ['Cloud White Oversized Tee', 749, 1399, '#f3f4f6', 'Clean everyday white, pre-shrunk premium cotton.'],
   ],
-  'Joggers': [
-    ['Charcoal Flex Joggers', 1099, 1999, '#374151', '4-way stretch fabric with zip pockets.'],
-    ['Navy Street Joggers', 1099, 1999, '#1e3a8a', 'Tapered fit, elastic cuffs, all-day comfort.'],
+  'Jeans': [
+    ['Classic Blue Slim Jeans', 1499, 2699, '#8fb3d9', 'Light-wash stretch denim in a slim fit, five-pocket styling.'],
+    ['Patchwork Distressed Jeans', 1699, 2999, '#3b4a63', 'Mid-wash denim with ripped knee and embroidered patches. Relaxed through the leg.'],
   ],
   'Hoodies': [
     ['Maroon Core Hoodie', 1499, 2799, '#7f1d1d', '320 GSM fleece-lined hoodie with kangaroo pocket.'],
     ['Stone Grey Hoodie', 1499, 2799, '#9ca3af', 'Brushed interior, double-layered hood.'],
   ],
-  'Shirts': [
-    ['Linen Blend Resort Shirt', 1299, 2299, '#d6c7a1', 'Breathable linen blend with Cuban collar.'],
-    ['Black Oxford Shirt', 1199, 2199, '#0f172a', 'Crisp oxford weave, regular fit.'],
+  'Jackets': [
+    ['Rust Bomber Jacket', 2299, 3999, '#b8643f', 'Lightweight bomber with ribbed collar, cuffs and hem, full zip and sleeve pocket.'],
+    ['Black Leather Biker Jacket', 2999, 5499, '#111111', 'Vegan-leather biker jacket with asymmetric zip, notch lapels and zip pockets.'],
   ],
 };
+const ORDER = Object.keys(catalog).map((n) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+
+/** One-time move from the old sections (Oversized T-Shirts, Joggers, Hoodies, Shirts) to the four above.
+ *  Joggers and Shirts are hidden, not deleted, so past orders keep their products. */
+async function migrateSections() {
+  if (await prisma.category.findUnique({ where: { slug: 'jeans' } })) return; // already done
+  const tees = await prisma.category.findUnique({ where: { slug: 'oversized-t-shirts' } });
+  if (tees && !(await prisma.category.findUnique({ where: { slug: 't-shirts' } })))
+    await prisma.category.update({ where: { id: tees.id }, data: { name: 'T-Shirts', slug: 't-shirts' } });
+  for (const slug of ['joggers', 'shirts']) {
+    const c = await prisma.category.findUnique({ where: { slug } });
+    if (!c) continue;
+    await prisma.category.update({ where: { id: c.id }, data: { isActive: false } });
+    await prisma.product.updateMany({ where: { categoryId: c.id }, data: { isActive: false } });
+  }
+}
 
 async function main() {
   const hash = (p: string) => bcrypt.hash(p, 10);
@@ -40,9 +58,11 @@ async function main() {
     });
   }
 
+  await migrateSections();
   for (const [catName, items] of Object.entries(catalog)) {
     const slug = catName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const cat = await prisma.category.upsert({ where: { slug }, update: {}, create: { name: catName, slug } });
+    const sortOrder = ORDER.indexOf(slug) + 1;
+    const cat = await prisma.category.upsert({ where: { slug }, update: { sortOrder }, create: { name: catName, slug, sortOrder } });
     for (const [i, [name, price, mrp, color, description]] of items.entries()) {
       const pslug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
       // apply-images.ts renames some demo products; look for every slug this one may have had

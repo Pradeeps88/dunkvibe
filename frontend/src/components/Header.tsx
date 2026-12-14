@@ -10,8 +10,8 @@ import { ACCOUNT_NAV, initials } from './account/nav';
 import { useScrollLock } from '@/hooks/useScrollLock';
 
 const NAV = [
-  ['Shop All', '/shop'], ['Oversized Tees', '/shop?category=oversized-t-shirts'], ['Joggers', '/shop?category=joggers'],
-  ['Hoodies', '/shop?category=hoodies'], ['Shirts', '/shop?category=shirts'],
+  ['Shop All', '/shop'], ['T-Shirts', '/shop?category=t-shirts'], ['Jeans', '/shop?category=jeans'],
+  ['Hoodies', '/shop?category=hoodies'], ['Jackets', '/shop?category=jackets'],
 ];
 
 export default function Header() {
