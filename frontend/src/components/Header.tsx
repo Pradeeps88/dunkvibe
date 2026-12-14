@@ -29,6 +29,9 @@ export default function Header() {
   const prev = useRef(cartCount);
   const closeSearch = useCallback(() => setSearch(false), []);
   const catalogue = useCatalogue();
+  // Desktop dropdown that was just used: kept closed until the pointer leaves it, so it doesn't hang open after navigating.
+  const [closedMenu, setClosedMenu] = useState('');
+  const pick = (h: string) => () => { setClosedMenu(h); (document.activeElement as HTMLElement | null)?.blur(); };
 
   // Header stays pinned and visible; only its look changes once the page scrolls.
   useEffect(() => {
@@ -68,16 +71,16 @@ export default function Header() {
                 const subs = SUBSECTIONS[slugFromHref(h)];
                 if (!subs) return <Link key={h} href={h} className="link-underline">{l}</Link>;
                 return (
-                  <div key={h} className="group/nav relative">
-                    <Link href={h} className="link-underline">{l}</Link>
+                  <div key={h} className="group/nav relative" onMouseLeave={() => setClosedMenu((c) => (c === h ? '' : c))}>
+                    <Link href={h} onClick={pick(h)} className="link-underline">{l}</Link>
                     {/* hover menu: sub-sections, all coming soon */}
-                    <div className="invisible absolute left-1/2 top-full z-50 w-64 -translate-x-1/2 pt-5 opacity-0 transition-all duration-200 group-hover/nav:visible group-hover/nav:opacity-100 group-focus-within/nav:visible group-focus-within/nav:opacity-100">
+                    <div className={`invisible absolute left-1/2 top-full z-50 w-64 -translate-x-1/2 pt-5 opacity-0 transition-all duration-200 ${closedMenu === h ? '' : 'group-hover/nav:visible group-hover/nav:opacity-100 group-focus-within/nav:visible group-focus-within/nav:opacity-100'}`}>
                       <div className="rounded-2xl border border-neutral-200 bg-white p-2 text-neutral-900 shadow-xl">
-                        <Link href={h} className="block rounded-lg px-3 py-2 text-[11px] font-semibold hover:bg-neutral-100">All {l}</Link>
+                        <Link href={h} onClick={pick(h)} className="block rounded-lg px-3 py-2 text-[11px] font-semibold hover:bg-neutral-100">All {l}</Link>
                         {subs.map((s) => {
                           const n = subCount(catalogue, slugFromHref(h), s);
                           return n ? (
-                            <Link key={s.slug} href={`${h}&sub=${s.slug}`} className="flex items-center justify-between rounded-lg px-3 py-2 text-[11px] hover:bg-neutral-100">
+                            <Link key={s.slug} href={`${h}&sub=${s.slug}`} onClick={pick(h)} className="flex items-center justify-between rounded-lg px-3 py-2 text-[11px] hover:bg-neutral-100">
                               {s.name}<span className="text-[10px] tracking-normal text-neutral-400">{n}</span>
                             </Link>
                           ) : (
