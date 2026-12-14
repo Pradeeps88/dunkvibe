@@ -24,14 +24,14 @@ export default function OrdersPanel() {
           {['PLACED', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'].map((s) => <option key={s}>{s}</option>)}
         </select>
       </div>
-      <table className="w-full">
+      <table className="w-full min-w-[760px]">
         <thead><tr><th className="th">Order</th><th className="th">Customer</th><th className="th">Items</th><th className="th">Total</th><th className="th">Status</th><th className="th">Action</th></tr></thead>
         <tbody>
           {orders.map((o) => (
             <tr key={o.id}>
               <td className="td"><div className="font-semibold">#{o.orderNo}</div><div className="text-xs text-neutral-500">{new Date(o.createdAt).toLocaleString()}</div></td>
               <td className="td">{o.user?.name}<div className="text-xs text-neutral-500">{o.city} {o.pincode} · {o.phone}</div></td>
-              <td className="td text-xs">{o.items.map((i) => <div key={i.id}>{i.productName} ({i.size}) × {i.quantity}</div>)}</td>
+              <td className="td min-w-[220px] text-xs">{o.items.map((i) => <div key={i.id}>{i.productName} ({i.size}) × {i.quantity}</div>)}</td>
               <td className="td font-semibold">{inr(o.total)}<div className="text-xs font-normal">{o.paymentMode}</div></td>
               <td className="td"><StatusBadge s={o.status} /></td>
               <td className="td space-x-1">{(NEXT[o.status] ?? []).map((s) => (

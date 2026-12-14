@@ -21,7 +21,7 @@ export default function InventoryPanel({ admin = false, reloadKey = 0 }: { admin
   return (
     <div className="card overflow-x-auto">
       <h2 className="mb-4 text-lg font-bold">Inventory</h2>
-      <table className="w-full">
+      <table className="w-full min-w-[760px]">
         <thead><tr><th className="th">Photo</th><th className="th">Product</th><th className="th">Price</th><th className="th">Stock by size (edit &amp; press Enter)</th>{admin && <th className="th">Controls</th>}</tr></thead>
         <tbody>
           {products.map((p) => (

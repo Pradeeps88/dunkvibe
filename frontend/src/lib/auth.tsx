@@ -6,7 +6,7 @@ interface AuthCtx {
   user: User | null; ready: boolean; cartCount: number;
   login: (email: string, password: string, portal: Role, rememberMe?: boolean) => Promise<User>;
   register: (d: { name: string; email: string; password: string; phone: string; otp: string }) => Promise<User>;
-  logout: () => void; refreshCart: () => void;
+  logout: () => void; refreshCart: () => void; refreshUser: () => Promise<void>;
 }
 const Ctx = createContext<AuthCtx>(null as any);
 
@@ -36,8 +36,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     save(await api('/auth/login', { method: 'POST', body: JSON.stringify({ email, password, portal, rememberMe }) }), rememberMe);
   const register = async (d: { name: string; email: string; password: string; phone: string; otp: string }) =>
     save(await api('/auth/register', { method: 'POST', body: JSON.stringify(d) }));
+  const refreshUser = async () => { setUser(await api<User>('/auth/me')); };
   const logout = () => { clearToken(); setUser(null); setCartCount(0); };
 
-  return <Ctx.Provider value={{ user, ready, cartCount, login, register, logout, refreshCart }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, ready, cartCount, login, register, logout, refreshCart, refreshUser }}>{children}</Ctx.Provider>;
 }
 export const useAuth = () => useContext(Ctx);

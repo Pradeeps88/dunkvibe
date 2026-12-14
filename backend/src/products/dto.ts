@@ -35,4 +35,3 @@ export class UpdateProductDto {
 }
 
 export class StockDto { @IsInt() @Min(0) stock!: number; }
-export class CategoryDto { @IsString() @MinLength(2) name!: string; }

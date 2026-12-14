@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import Guard from '@/components/Guard';
 import { useAuth } from '@/lib/auth';
 import { CloseIcon, MenuIcon } from '@/components/Icons';
+import { useScrollLock } from '@/hooks/useScrollLock';
 
 const I = (d: string) => (p: any) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}><path d={d} /></svg>;
 const Icons = {
@@ -85,6 +86,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const [mobile, setMobile] = useState(false);
   const [menu, setMenu] = useState(false);
+  useScrollLock(mobile);
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => { setMobile(false); setMenu(false); }, [path]);
   useEffect(() => {
@@ -98,7 +100,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const sidebar = (
     <div className="flex h-full flex-col bg-neutral-950 px-3 py-6">
       <Link href="/admin" className="mb-8 block px-3"><img src="/brand/logo-white.png" alt="DUNK VIBES" className="h-12 w-auto" /></Link>
-      <div className="flex-1 overflow-y-auto"><Nav path={path} onNav={() => setMobile(false)} /></div>
+      <div className="flex-1 overflow-y-auto overscroll-contain"><Nav path={path} onNav={() => setMobile(false)} /></div>
     </div>
   );
 
@@ -106,14 +108,14 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     <Guard role="ADMIN">
       <div className="min-h-screen bg-neutral-50">
         <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block">{sidebar}</aside>
-        <div className={`fixed inset-0 z-50 lg:hidden ${mobile ? '' : 'pointer-events-none'}`}>
+        <div aria-hidden={!mobile} className={`fixed inset-0 z-50 transition-[visibility] duration-300 lg:hidden ${mobile ? 'visible' : 'pointer-events-none invisible'}`}>
           <div onClick={() => setMobile(false)} className={`absolute inset-0 bg-black/50 transition-opacity ${mobile ? 'opacity-100' : 'opacity-0'}`} />
-          <aside className={`absolute inset-y-0 left-0 w-72 transition-transform duration-300 ${mobile ? 'translate-x-0' : '-translate-x-full'}`}>
+          <aside className={`absolute inset-y-0 left-0 w-72 bg-neutral-950 pt-[env(safe-area-inset-top)] transition-transform duration-300 ${mobile ? 'translate-x-0' : '-translate-x-full'}`}>
             <button onClick={() => setMobile(false)} className="absolute right-3 top-6 z-10 text-white"><CloseIcon /></button>{sidebar}
           </aside>
         </div>
         <div className="lg:pl-64">
-          <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-neutral-200 bg-white/90 px-4 backdrop-blur md:px-8">
+          <header className="sticky top-0 z-30 box-content flex h-16 pt-[env(safe-area-inset-top)] items-center gap-4 border-b border-neutral-200 bg-white px-4 md:px-8">
             <button className="lg:hidden" onClick={() => setMobile(true)}><MenuIcon /></button>
             <div>
               <div className="text-[11px] text-neutral-400">Admin{crumbs.map((c) => <span key={c}> / {c.replace(/-/g, ' ')}</span>)}</div>

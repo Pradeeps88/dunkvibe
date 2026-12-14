@@ -11,13 +11,21 @@ import { OrdersModule } from './orders/orders.module';
 import { AdminModule } from './admin/admin.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { MastersModule } from './masters/masters.module';
+<<<<<<< HEAD
 import { RecoveryModule } from './recovery/recovery.module';
+=======
+import { MeModule } from './me/me.module';
+>>>>>>> origin/main
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
+<<<<<<< HEAD
     PrismaModule, AuthModule, UsersModule, ProductsModule, CartModule, OrdersModule, AdminModule, UploadsModule, MastersModule, RecoveryModule,
+=======
+    PrismaModule, AuthModule, UsersModule, ProductsModule, CartModule, OrdersModule, AdminModule, UploadsModule, MastersModule, MeModule,
+>>>>>>> origin/main
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

@@ -29,6 +29,8 @@ model User {
   orders    Order[]
   recoveryCalls RecoveryCall[]
   auditLogs AuditLog[]
+  addresses Address[]
+  paymentMethods PaymentMethod[]
 }
 
 model Category {
@@ -182,4 +184,37 @@ model OtpCode {
   consumedAt DateTime?
   createdAt  DateTime  @default(now())
   @@index([email, purpose, createdAt])
+}
+
+model Address {
+  id        String   @id @default(cuid())
+  userId    String
+  label     String   @default("Home") // Home | Work | Other
+  fullName  String
+  phone     String
+  line1     String
+  line2     String?
+  landmark  String?
+  city      String
+  state     String
+  pincode   String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Only safe, non-sensitive details are kept: never a full card number or CVV.
+model PaymentMethod {
+  id         String   @id @default(cuid())
+  userId     String
+  type       String   // UPI | CARD
+  upiId      String?
+  cardBrand  String?
+  cardLast4  String?
+  cardExpiry String?  // MM/YY
+  nameOnCard String?
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

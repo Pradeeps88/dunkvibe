@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { scoreProduct } from './search';
 import { JwtAuthGuard, RolesGuard } from '../common/guards';
 import { AuthUser, CurrentUser, Roles } from '../common/roles';
 import { AuditService } from '../common/audit.service';
@@ -33,9 +34,20 @@ export class ProductsController {
     const skip = (Math.max(Number(page) || 1, 1) - 1) * take;
     const where: any = { isActive: true, category: { isActive: true } };
     if (category) where.category = { slug: category, isActive: true };
-    if (q) where.name = { contains: q };
     if (featured === 'true') where.isFeatured = true;
     const orderBy = sort === 'price_asc' ? { price: 'asc' as const } : sort === 'price_desc' ? { price: 'desc' as const } : { createdAt: 'desc' as const };
+
+    // Text search: score every candidate in memory (synonyms, plurals, typos, all fields),
+    // best matches first unless the shopper picked a price sort.
+    const query = q?.trim().slice(0, 100);
+    if (query) {
+      const all = await this.prisma.product.findMany({ where, include, orderBy });
+      const ranked = all.map((p) => ({ p, s: scoreProduct(p, query) })).filter((x) => x.s > 0);
+      if (!sort) ranked.sort((a, b) => b.s - a.s);
+      const items = ranked.slice(skip, skip + take).map((x) => x.p);
+      return { items, total: ranked.length, page: Number(page), pages: Math.ceil(ranked.length / take) };
+    }
+
     const [items, total] = await Promise.all([
       this.prisma.product.findMany({ where, include, orderBy, skip, take }),
       this.prisma.product.count({ where }),

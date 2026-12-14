@@ -1,12 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
-import Guard from '@/components/Guard';
+import Link from 'next/link';
 import StatusBadge from '@/components/StatusBadge';
+import ProductImage from '@/components/ProductImage';
 import { api, inr, Order } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
 
 function Account() {
-  const { user } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [recoveryPhone, setRecoveryPhone] = useState('');
   const [recoveryCallEnabled, setRecoveryCallEnabled] = useState(false);
@@ -42,6 +41,7 @@ function Account() {
     try { await api(`/orders/mine/${id}/cancel`, { method: 'PATCH' }); load(); } catch (e: any) { alert(e.message); }
   }
   return (
+<<<<<<< HEAD
     <div className="mx-auto max-w-4xl px-4 py-10">
       <h1 className="text-2xl font-bold">My account</h1>
       <p className="text-neutral-500">{user?.name} · {user?.email}</p>
@@ -73,6 +73,11 @@ function Account() {
         {recoveryCallError && <p className="text-sm text-red-600">{recoveryCallError}</p>}
       </section>
       <h2 className="mt-8 text-lg font-semibold">Orders</h2>
+=======
+    <div>
+      <h1 className="font-display text-3xl">My orders</h1>
+      <p className="mt-1 text-sm text-neutral-500">Track, cancel or review everything you&apos;ve ordered.</p>
+>>>>>>> origin/main
       {orders.length === 0 && <p className="mt-4 text-neutral-500">No orders yet.</p>}
       <div className="mt-4 space-y-4">
         {orders.map((o) => (
@@ -81,7 +86,18 @@ function Account() {
               <div><span className="font-semibold">#{o.orderNo}</span> <span className="text-sm text-neutral-500">{new Date(o.createdAt).toLocaleString()}</span></div>
               <StatusBadge s={o.status} />
             </div>
-            <ul className="mt-3 text-sm text-neutral-600">{o.items.map((i) => <li key={i.id}>{i.productName} ({i.size}) × {i.quantity} — {inr(i.price * i.quantity)}</li>)}</ul>
+            <ul className="mt-4 space-y-3">{o.items.map((i) => (
+              <li key={i.id} className="flex items-center gap-3">
+                <div className="w-14 shrink-0 overflow-hidden rounded-lg ring-1 ring-black/5">
+                  <ProductImage p={i.variant?.product ?? { name: i.productName, color: '#cccccc', imageUrl: null }} />
+                </div>
+                <div className="min-w-0 flex-1 text-sm">
+                  {i.variant ? <Link href={`/product/${i.variant.product.slug}`} className="line-clamp-1 font-medium hover:text-brand-accent">{i.productName}</Link> : <div className="line-clamp-1 font-medium">{i.productName}</div>}
+                  <div className="text-neutral-500">Size {i.size} · Qty {i.quantity}</div>
+                </div>
+                <div className="text-sm font-semibold">{inr(i.price * i.quantity)}</div>
+              </li>
+            ))}</ul>
             <div className="mt-3 flex items-center justify-between">
               <span className="font-bold">Total {inr(o.total)} · {o.paymentMode}</span>
               {['PLACED', 'CONFIRMED'].includes(o.status) && <button onClick={() => cancel(o.id)} className="text-sm text-red-600 underline">Cancel order</button>}
@@ -92,4 +108,4 @@ function Account() {
     </div>
   );
 }
-export default function Page() { return <Guard role="CUSTOMER"><Account /></Guard>; }
+export default function Page() { return <Account />; }

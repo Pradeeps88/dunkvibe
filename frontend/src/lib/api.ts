@@ -3,6 +3,14 @@ export const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4100/api
 export type Role = 'CUSTOMER' | 'ADMIN';
 export interface MasterItem { id: string; type: string; name: string; value?: string | null; sortOrder: number; isActive: boolean }
 export interface User { id: string; name: string; email: string; role: Role }
+export interface Address {
+  id: string; label: string; fullName: string; phone: string; line1: string; line2?: string | null; landmark?: string | null;
+  city: string; state: string; pincode: string; isDefault: boolean;
+}
+export interface PaymentMethod {
+  id: string; type: 'UPI' | 'CARD'; upiId?: string | null; cardBrand?: string | null; cardLast4?: string | null;
+  cardExpiry?: string | null; nameOnCard?: string | null; isDefault: boolean;
+}
 export interface Variant { id: string; size: string; stock: number; sku: string }
 export interface Category { id: string; name: string; slug: string; sortOrder?: number; isActive?: boolean; _count?: { products: number }; products?: { imageUrl: string | null }[] }
 export interface Product {
@@ -10,7 +18,7 @@ export interface Product {
   color: string; imageUrl?: string | null; fabric?: string | null; fit?: string | null; isActive: boolean; isFeatured: boolean;
   category: Category; variants: Variant[];
 }
-export interface OrderItem { id: string; productName: string; size: string; price: number; quantity: number }
+export interface OrderItem { id: string; productName: string; size: string; price: number; quantity: number; variant?: { product: { name: string; slug: string; imageUrl: string | null; color: string } } }
 export interface Order {
   id: string; orderNo: string; status: string; subtotal: number; shipping: number; total: number;
   paymentMode: string; paymentStatus?: string; address: string; city: string; pincode: string; phone: string; createdAt: string;

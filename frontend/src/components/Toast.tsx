@@ -12,7 +12,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={show}>
       {children}
       {t && (
-        <div key={t.id} className={`fixed bottom-6 left-1/2 z-[100] flex animate-toast items-center gap-3 rounded-full px-6 py-3 text-sm font-medium text-white shadow-2xl ${t.type === 'err' ? 'bg-red-600' : 'bg-neutral-900'}`}>
+        <div key={t.id} className={`fixed bottom-28 md:bottom-6 left-1/2 z-[100] flex animate-toast items-center gap-3 rounded-full px-6 py-3 text-sm font-medium text-white shadow-2xl ${t.type === 'err' ? 'bg-red-600' : 'bg-neutral-900'}`}>
           <span className={`flex h-5 w-5 items-center justify-center rounded-full text-xs ${t.type === 'err' ? 'bg-white/20' : 'bg-brand-accent'}`}>{t.type === 'err' ? '!' : '✓'}</span>
           {t.msg}
         </div>
