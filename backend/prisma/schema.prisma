@@ -17,6 +17,8 @@ model User {
   name      String
   phone     String?  @unique
   phoneVerified Boolean @default(false)
+  recoveryCallPhone String?
+  recoveryCallConsentAt DateTime?
   emailVerified Boolean @default(false)
   passwordChangedAt DateTime?
   role      String   @default("CUSTOMER")
@@ -25,6 +27,7 @@ model User {
   updatedAt DateTime @updatedAt
   cart      CartItem[]
   orders    Order[]
+  recoveryCalls RecoveryCall[]
   auditLogs AuditLog[]
 }
 
@@ -74,6 +77,8 @@ model CartItem {
   userId    String
   variantId String
   quantity  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
   user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   variant   Variant @relation(fields: [variantId], references: [id], onDelete: Cascade)
   @@unique([userId, variantId])
@@ -100,6 +105,7 @@ model Order {
   updatedAt   DateTime    @updatedAt
   user        User        @relation(fields: [userId], references: [id])
   items       OrderItem[]
+  recoveryCalls RecoveryCall[]
 }
 
 model OrderItem {
@@ -112,6 +118,27 @@ model OrderItem {
   quantity    Int
   order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   variant     Variant @relation(fields: [variantId], references: [id])
+}
+
+model RecoveryCall {
+  id            String   @id @default(cuid())
+  dedupeKey     String   @unique
+  userId        String
+  orderId       String?
+  type          String
+  phone         String
+  scheduledAt   DateTime
+  status        String   @default("PENDING")
+  exotelCallSid String?  @unique
+  errorMessage  String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order         Order?   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, type])
+  @@index([status, scheduledAt])
+  @@index([userId, status])
 }
 
 model AuditLog {

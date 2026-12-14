@@ -68,3 +68,20 @@ With `MAIL_PROVIDER="console"` (default) no email is sent: the code is printed i
 The backend picks PostgreSQL automatically when `DATABASE_URL` starts with `postgres`, creates tables and seeds the
 catalogue on first start (`npm run start:render`). After Vercel gives you a URL, set `CORS_ORIGIN` on Render to it.
 Render's free plan sleeps after inactivity (first request can take ~50 s); Vercel Hobby is for non-commercial use.
+
+## Opt-in AI recovery calls
+Customers can optionally consent at checkout or in account settings to one automated follow-up call in Hindi/Hinglish
+for an unpurchased cart (scheduled one day after the last cart change) or a failed/unfinished online payment (scheduled
+10 minutes after failure or checkout). Cart changes reschedule an abandoned-cart call; payment success, order
+cancellation, or withdrawing consent cancels pending calls. The AI does not place orders or request OTPs, passwords,
+card details, or UPI PINs.
+
+The feature uses Exotel AgentStream for calls and OpenAI Realtime for the live voice assistant. Configure
+`EXOTEL_ACCOUNT_SID`, `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN`, `EXOTEL_CALLER_ID`, `EXOTEL_STREAM_URL`,
+`RECOVERY_STREAM_SECRET`, and `OPENAI_API_KEY` in the Render dashboard; never commit live credentials. Enable
+AgentStream/Connect Voice AI for the Exotel account and set `EXOTEL_STREAM_URL` to
+`wss://<render-api-host>/agentstream`. `RECOVERY_CALLS_ENABLED` gates the scheduler; it is false in the local
+environment template.
+
+Render's current free web-service plan can sleep between requests, so due calls may be delayed until the service wakes.
+Use an always-on worker/service if the 10-minute and one-day timings must be reliable.

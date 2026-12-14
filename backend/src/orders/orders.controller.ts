@@ -1,16 +1,17 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, NotFoundException, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { IsIn, IsString, Length, Matches, MinLength } from 'class-validator';
+import { IsIn, IsString, Matches, MinLength } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtAuthGuard, RolesGuard } from '../common/guards';
 import { AuthUser, CurrentUser, Roles } from '../common/roles';
 import { AuditService } from '../common/audit.service';
 import { RazorpayService } from './razorpay.service';
+import { RecoveryService } from '../recovery/recovery.service';
 
 class CheckoutDto {
   @IsString() @MinLength(5) address!: string;
   @IsString() city!: string;
   @Matches(/^\d{6}$/, { message: 'Pincode must be 6 digits' }) pincode!: string;
-  @IsString() @Length(10, 13) phone!: string;
+  @Matches(/^(?:\+?91)?[6-9]\d{9}$/, { message: 'Enter a valid Indian mobile number' }) phone!: string;
   @IsIn(['COD', 'PREPAID']) paymentMode!: string;
 }
 const STATUSES = ['PLACED', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
@@ -27,7 +28,12 @@ const SHIPPING_FEE = 79;
 @Controller('orders')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class OrdersController {
-  constructor(private prisma: PrismaService, private audit: AuditService, private razorpay: RazorpayService) {}
+  constructor(
+    private prisma: PrismaService,
+    private audit: AuditService,
+    private razorpay: RazorpayService,
+    private recovery: RecoveryService,
+  ) {}
 
   @Roles('CUSTOMER')
   @Post() async checkout(@Body() dto: CheckoutDto, @CurrentUser() me: AuthUser) {
@@ -60,6 +66,28 @@ export class OrdersController {
         },
         include: { items: true },
       });
+      await tx.recoveryCall.updateMany({
+        where: { userId: me.id, type: 'ABANDONED_CART', status: { in: ['PENDING', 'PROCESSING'] } },
+        data: { status: 'CANCELLED' },
+      });
+      if (prepaid) {
+        const consent = await tx.user.findUnique({
+          where: { id: me.id },
+          select: { recoveryCallConsentAt: true, recoveryCallPhone: true },
+        });
+        if (consent?.recoveryCallConsentAt && consent.recoveryCallPhone) {
+          await tx.recoveryCall.create({
+            data: {
+              dedupeKey: `payment:${order.id}`,
+              userId: me.id,
+              orderId: order.id,
+              type: 'PAYMENT_PENDING',
+              phone: consent.recoveryCallPhone,
+              scheduledAt: new Date(Date.now() + 10 * 60 * 1000),
+            },
+          });
+        }
+      }
       if (!prepaid) await tx.cartItem.deleteMany({ where: { userId: me.id } });
       return order;
     });
@@ -88,8 +116,25 @@ export class OrdersController {
     }
     return this.prisma.$transaction(async (tx) => {
       await tx.cartItem.deleteMany({ where: { userId: me.id } });
+      await tx.recoveryCall.updateMany({
+        where: { orderId: id, type: 'PAYMENT_PENDING', status: { in: ['PENDING', 'PROCESSING'] } },
+        data: { status: 'CANCELLED' },
+      });
       return tx.order.update({ where: { id }, data: { status: 'PLACED', paymentStatus: 'PAID', gatewayPaymentId: dto.razorpay_payment_id }, include: { items: true } });
     });
+  }
+
+  @Roles('CUSTOMER')
+  @Post('mine/:id/payment-failed')
+  async paymentFailed(@Param('id') id: string, @CurrentUser() me: AuthUser) {
+    const order = await this.prisma.order.findUnique({ where: { id } });
+    if (!order) throw new NotFoundException();
+    if (order.userId !== me.id) throw new ForbiddenException();
+    if (order.paymentStatus === 'PAID') return order;
+    if (order.status !== 'PENDING_PAYMENT') throw new BadRequestException('This payment is no longer pending');
+    await this.prisma.order.update({ where: { id }, data: { paymentStatus: 'FAILED' } });
+    await this.recovery.schedulePaymentFollowUp(id);
+    return { ok: true };
   }
 
   @Roles('CUSTOMER')
@@ -104,7 +149,9 @@ export class OrdersController {
     if (o.userId !== me.id) throw new ForbiddenException();
     if (!['PENDING_PAYMENT', 'PLACED', 'CONFIRMED'].includes(o.status)) throw new BadRequestException('Order can no longer be cancelled');
     if (o.status === 'PENDING_PAYMENT') await this.prisma.order.update({ where: { id }, data: { paymentStatus: 'FAILED' } });
-    return this.setStatus(id, 'CANCELLED', o.status);
+    const result = await this.setStatus(id, 'CANCELLED', o.status);
+    await this.recovery.cancelOrderFollowUp(id);
+    return result;
   }
 
   @Roles('ADMIN')
@@ -122,6 +169,7 @@ export class OrdersController {
     if (!o) throw new NotFoundException();
     if (['DELIVERED', 'CANCELLED'].includes(o.status)) throw new BadRequestException(`Order is already ${o.status}`);
     const updated = await this.setStatus(id, dto.status, o.status);
+    if (dto.status === 'CANCELLED') await this.recovery.cancelOrderFollowUp(id);
     await this.audit.log(me.id, `ORDER_${dto.status}`, 'Order', id);
     return updated;
   }
@@ -131,6 +179,10 @@ export class OrdersController {
       if (status === 'CANCELLED' && prev !== 'CANCELLED') {
         const items = await tx.orderItem.findMany({ where: { orderId: id } });
         for (const i of items) await tx.variant.update({ where: { id: i.variantId }, data: { stock: { increment: i.quantity } } });
+        await tx.recoveryCall.updateMany({
+          where: { orderId: id, status: { in: ['PENDING', 'PROCESSING'] } },
+          data: { status: 'CANCELLED' },
+        });
       }
       return tx.order.update({ where: { id }, data: { status } });
     });

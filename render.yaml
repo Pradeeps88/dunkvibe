@@ -37,3 +37,25 @@ services:
         sync: false
       - key: MAIL_FROM
         sync: false
+      - key: RECOVERY_CALLS_ENABLED
+        value: "true"
+      - key: EXOTEL_ACCOUNT_SID
+        sync: false
+      - key: EXOTEL_API_KEY
+        sync: false
+      - key: EXOTEL_API_TOKEN
+        sync: false
+      - key: EXOTEL_CALLER_ID
+        sync: false
+      - key: EXOTEL_HOST
+        value: api.in.exotel.com
+      - key: EXOTEL_STREAM_URL
+        sync: false
+      - key: RECOVERY_STREAM_SECRET
+        generateValue: true
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_REALTIME_MODEL
+        value: gpt-realtime
+      - key: OPENAI_REALTIME_VOICE
+        value: coral
