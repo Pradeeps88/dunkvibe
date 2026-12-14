@@ -1,10 +1,6 @@
 'use client';
-<<<<<<< HEAD
-import { useEffect, useState, FormEvent } from 'react';
-=======
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
->>>>>>> origin/main
 import { useRouter } from 'next/navigation';
 import Guard from '@/components/Guard';
 import { Address, api, imgUrl, inr, Order, PaymentMethod } from '@/lib/api';
@@ -58,44 +54,14 @@ function Checkout() {
   const [method, setMethod] = useState<Method>('UPI');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-<<<<<<< HEAD
-  const [recoveryCallConsent, setRecoveryCallConsent] = useState(false);
-  const [consentLoaded, setConsentLoaded] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    api<{ enabled: boolean; phone: string | null }>('/recovery/consent')
-      .then((consent) => {
-        if (!active) return;
-        setRecoveryCallConsent(consent.enabled);
-        const savedPhone = consent.phone;
-        if (savedPhone) setF((current) => current.phone ? current : { ...current, phone: savedPhone });
-        setConsentLoaded(true);
-      })
-      .catch((e: Error) => { if (active) setErr(e.message); });
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    if (!consentLoaded) return;
-    const timer = setTimeout(() => {
-      const phone = f.phone.trim().replace(/[\s()-]/g, '');
-      const validPhone = /^(?:\+?91)?[6-9]\d{9}$/.test(phone);
-      api('/recovery/consent', {
-        method: 'POST',
-        body: JSON.stringify({
-          enabled: recoveryCallConsent && validPhone,
-          ...(recoveryCallConsent && validPhone ? { phone } : {}),
-        }),
-      }).catch((e: Error) => setErr(`Could not save your call preference: ${e.message}`));
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [consentLoaded, recoveryCallConsent, f.phone]);
-=======
   const [done, setDone] = useState<Order | null>(null);
   const [pending, setPending] = useState<PendingOrder | null>(null);
   const [demo, setDemo] = useState<'upi' | 'card' | null>(null);
->>>>>>> origin/main
+  // Optional AI follow-up call about an unpaid online payment; saved with the delivery address's phone.
+  const [recoveryCallConsent, setRecoveryCallConsent] = useState(false);
+  useEffect(() => {
+    api<{ enabled: boolean }>('/recovery/consent').then((c) => setRecoveryCallConsent(c.enabled)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     api<CartLine[]>('/cart').then(setCart).catch(() => setCart([]));
@@ -134,61 +100,9 @@ function Checkout() {
     if (!addr) { setErr('Please add a delivery address first.'); return; }
     setBusy(true);
     try {
-<<<<<<< HEAD
-      const phone = f.phone.trim().replace(/[\s()-]/g, '');
-      await api('/recovery/consent', {
-        method: 'POST',
-        body: JSON.stringify({
-          enabled: recoveryCallConsent,
-          ...(recoveryCallConsent ? { phone } : {}),
-        }),
-      });
-      const o = await api<PendingOrder>('/orders', { method: 'POST', body: JSON.stringify({ ...f, phone }) });
-      if (!o.payment) { setDone(o); refreshCart(); setBusy(false); return; }
-      await pay(o);
-    } catch (e: any) { setErr(e.message); setBusy(false); }
-  }
-
-  async function pay(o: PendingOrder) {
-    if (!(await loadRazorpay())) throw new Error('Could not load the payment window. Check your connection.');
-    const cancel = () => api(`/orders/mine/${o.id}/cancel`, { method: 'PATCH' }).catch(() => {});
-    let paymentFailed = false;
-    const rzp = new window.Razorpay({
-      key: o.payment!.key, order_id: o.payment!.gatewayOrderId, amount: o.payment!.amount, currency: o.payment!.currency,
-      name: 'DUNK VIBES', description: `Order #${o.orderNo}`,
-      prefill: { contact: f.phone },
-      theme: { color: '#111111' },
-      handler: async (r: any) => {
-        try {
-          const paid = await api<Order>(`/orders/mine/${o.id}/verify-payment`, { method: 'POST', body: JSON.stringify(r) });
-          setDone(paid); refreshCart();
-        } catch (e: any) { setErr(`${e.message}. If money was deducted, contact us with order #${o.orderNo}.`); }
-        finally { setBusy(false); }
-      },
-      modal: {
-        ondismiss: () => {
-          if (!paymentFailed) {
-            cancel();
-            setErr('Payment cancelled. Your cart is still saved.');
-          }
-          setBusy(false);
-        },
-      },
-    });
-    rzp.on('payment.failed', async (r: any) => {
-      paymentFailed = true;
-      const failure = r?.error?.description || 'Payment failed. Please try again.';
-      try {
-        await api(`/orders/mine/${o.id}/payment-failed`, { method: 'POST' });
-        setErr(failure);
-      } catch (e: any) {
-        setErr(`${failure} We could not save the payment follow-up: ${e.message}`);
-      } finally {
-        setBusy(false);
-      }
-    });
-    rzp.open();
-=======
+      const phone = addr.phone.trim().replace(/[\s()-]/g, '');
+      await api('/recovery/consent', { method: 'POST', body: JSON.stringify({ enabled: recoveryCallConsent, ...(recoveryCallConsent ? { phone } : {}) }) })
+        .catch(() => {}); // never block an order on the call preference
       if (method === 'COD') {
         if (pending) { await api(`/orders/mine/${pending.id}/cancel`, { method: 'PATCH' }).catch(() => {}); setPending(null); }
         const o = await createOrder('COD'); setDone(o); refreshCart(); return;
@@ -215,7 +129,10 @@ function Checkout() {
         },
         modal: { ondismiss: () => setErr('Payment was not completed. Your order is saved — choose a method and try again.') },
       });
-      rzp.on('payment.failed', (r: any) => setErr(r?.error?.description || 'Payment failed. Please try again.'));
+      rzp.on('payment.failed', (r: any) => {
+        setErr(r?.error?.description || 'Payment failed. Please try again.');
+        api(`/orders/mine/${order.id}/payment-failed`, { method: 'POST' }).catch(() => {}); // lets the follow-up call know
+      });
       rzp.open();
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   }
@@ -223,7 +140,6 @@ function Checkout() {
   async function completeDemo() {
     const paid = await api<Order>(`/orders/mine/${pending!.id}/demo-pay`, { method: 'POST' });
     setDemo(null); setDone(paid); setPending(null); refreshCart();
->>>>>>> origin/main
   }
 
   if (done) return (
@@ -257,31 +173,6 @@ function Checkout() {
   ];
 
   return (
-<<<<<<< HEAD
-    <form onSubmit={submit} className="mx-auto max-w-lg space-y-4 px-4 py-10">
-      <h1 className="text-2xl font-bold">Shipping details</h1>
-      {field('address', 'House no, street, area')}
-      <div className="grid grid-cols-2 gap-3">{field('city', 'City')}{field('pincode', 'Pincode')}</div>
-      {field('phone', 'Mobile number')}
-      <label className="flex items-start gap-2 text-sm text-neutral-600">
-        <input
-          type="checkbox"
-          className="mt-1"
-          checked={recoveryCallConsent}
-          onChange={(e) => setRecoveryCallConsent(e.target.checked)}
-        />
-        <span>
-          Optional: I agree to one automated Hindi/Hinglish follow-up call if this cart is still unpurchased after 1 day or an online payment is still pending after 10 minutes.
-        </span>
-      </label>
-      <div className="space-y-2">
-        <div className="text-sm font-semibold">Payment</div>
-        {[['COD', 'Cash on delivery'], ['PREPAID', 'Pay online — UPI, cards, netbanking, wallets']].map(([v, l]) => (
-          <label key={v} className="flex items-center gap-2 text-sm">
-            <input type="radio" checked={f.paymentMode === v} onChange={() => setF({ ...f, paymentMode: v })} /> {l}
-          </label>
-        ))}
-=======
     <div className="bg-neutral-50 pb-16">
       {demo && pending && <DemoPayment amount={pending.total} start={demo} onPay={completeDemo} onClose={() => setDemo(null)} />}
       <div className="border-b border-neutral-200 bg-white py-5"><Steps at={addr ? 2 : 1} /></div>
@@ -334,6 +225,10 @@ function Checkout() {
                 </label>
               ))}
             </div>
+            <label className="mt-4 flex cursor-pointer items-start gap-2 text-xs text-neutral-600">
+              <input type="checkbox" className="mt-0.5 h-4 w-4 accent-neutral-900" checked={recoveryCallConsent} onChange={(e) => setRecoveryCallConsent(e.target.checked)} />
+              <span>Optional: one automated Hindi/Hinglish follow-up call to my delivery number if this cart is still unpurchased after 1 day or an online payment is still pending after 10 minutes.</span>
+            </label>
             <p className="mt-4 flex items-center gap-2 text-xs text-neutral-500"><ShieldIcon width="16" height="16" />Online payments open in Razorpay&apos;s secure window. We never see or store your card details.</p>
           </section>
         </div>
@@ -373,7 +268,6 @@ function Checkout() {
             </div>
           </div>
         </aside>
->>>>>>> origin/main
       </div>
 
       {picker && (

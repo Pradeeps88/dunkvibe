@@ -41,43 +41,9 @@ function Account() {
     try { await api(`/orders/mine/${id}/cancel`, { method: 'PATCH' }); load(); } catch (e: any) { alert(e.message); }
   }
   return (
-<<<<<<< HEAD
-    <div className="mx-auto max-w-4xl px-4 py-10">
-      <h1 className="text-2xl font-bold">My account</h1>
-      <p className="text-neutral-500">{user?.name} · {user?.email}</p>
-      <section className="card mt-6 space-y-3">
-        <h2 className="font-semibold">AI follow-up calls</h2>
-        <p className="text-sm text-neutral-600">
-          Optional Hindi/Hinglish calls about an unpurchased cart or an unfinished online payment. You can turn off future calls at any time.
-        </p>
-        {recoveryCallEnabled ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm">Enabled for {recoveryPhone}</span>
-            <button className="btn" disabled={recoveryCallBusy} onClick={() => saveRecoveryCallPreference(false)}>
-              {recoveryCallBusy ? 'Saving…' : 'Turn off future calls'}
-            </button>
-          </div>
-        ) : (
-          <div className="flex flex-wrap gap-3">
-            <input
-              className="input min-w-48 flex-1"
-              placeholder="Indian mobile number"
-              value={recoveryPhone}
-              onChange={(e) => setRecoveryPhone(e.target.value)}
-            />
-            <button className="btn" disabled={recoveryCallBusy} onClick={() => saveRecoveryCallPreference(true)}>
-              {recoveryCallBusy ? 'Saving…' : 'Opt in'}
-            </button>
-          </div>
-        )}
-        {recoveryCallError && <p className="text-sm text-red-600">{recoveryCallError}</p>}
-      </section>
-      <h2 className="mt-8 text-lg font-semibold">Orders</h2>
-=======
     <div>
       <h1 className="font-display text-3xl">My orders</h1>
       <p className="mt-1 text-sm text-neutral-500">Track, cancel or review everything you&apos;ve ordered.</p>
->>>>>>> origin/main
       {orders.length === 0 && <p className="mt-4 text-neutral-500">No orders yet.</p>}
       <div className="mt-4 space-y-4">
         {orders.map((o) => (
@@ -105,6 +71,28 @@ function Account() {
           </div>
         ))}
       </div>
+      <section className="card mt-8 space-y-3">
+        <h2 className="font-semibold">AI follow-up calls</h2>
+        <p className="text-sm text-neutral-600">
+          Optional Hindi/Hinglish calls about an unpurchased cart or an unfinished online payment. You can turn off future calls at any time.
+        </p>
+        {recoveryCallEnabled ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm">Enabled for {recoveryPhone}</span>
+            <button className="btn" disabled={recoveryCallBusy} onClick={() => saveRecoveryCallPreference(false)}>
+              {recoveryCallBusy ? 'Saving…' : 'Turn off future calls'}
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-3">
+            <input className="input min-w-48 flex-1" placeholder="Indian mobile number" value={recoveryPhone} onChange={(e) => setRecoveryPhone(e.target.value)} />
+            <button className="btn" disabled={recoveryCallBusy} onClick={() => saveRecoveryCallPreference(true)}>
+              {recoveryCallBusy ? 'Saving…' : 'Opt in'}
+            </button>
+          </div>
+        )}
+        {recoveryCallError && <p className="text-sm text-red-600">{recoveryCallError}</p>}
+      </section>
     </div>
   );
 }
