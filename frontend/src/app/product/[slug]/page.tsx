@@ -9,6 +9,7 @@ import { useToast } from '@/components/Toast';
 import ProductImage from '@/components/ProductImage';
 import ProductCard from '@/components/ProductCard';
 import Reveal from '@/components/Reveal';
+import { taste } from '@/lib/taste';
 import { BagIcon, ReturnIcon, ShieldIcon, TruckIcon } from '@/components/Icons';
 
 export default function ProductPage() {
@@ -31,6 +32,7 @@ export default function ProductPage() {
   useEffect(() => {
     api<Product>(`/products/${slug}`).then((x) => {
       setP(x);
+      taste.view(x);
       if (preSize && x.variants.some((v) => v.size === preSize && v.stock > 0)) setSize(preSize);
       api(`/products?category=${x.category.slug}&limit=5`).then((r) => setRelated(r.items.filter((i: Product) => i.id !== x.id).slice(0, 4)));
     }).catch((e) => setErr(e.message));
@@ -55,6 +57,7 @@ export default function ProductPage() {
       // Buy now: make sure this size is in the cart (without adding a duplicate), then go to checkout.
       if (!buyNow || existing === 0) await api('/cart', { method: 'POST', body: JSON.stringify({ variantId: v.id, quantity: existing + 1 }) });
       refreshCart();
+      taste.addToBag(p!);
       if (buyNow) return router.push('/checkout');
       toast(`${p!.name} (${v.size}) added to cart`);
     } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(''); }

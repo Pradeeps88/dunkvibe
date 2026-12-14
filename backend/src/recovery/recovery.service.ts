@@ -49,11 +49,48 @@ export class RecoveryService implements OnModuleInit, OnModuleDestroy {
   getConsent(userId: string) {
     return this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      select: { recoveryCallConsentAt: true, recoveryCallPhone: true },
+      select: { recoveryCallConsentAt: true, recoveryCallPhone: true, phone: true, paymentCallOptOutAt: true },
     }).then((user) => ({
       enabled: !!user.recoveryCallConsentAt,
       phone: user.recoveryCallPhone,
+      paymentCalls: !user.paymentCallOptOutAt,
+      accountPhone: user.phone,
     }));
+  }
+
+  /** Failed-payment help calls are on unless the customer turns them off. */
+  async setPaymentCalls(userId: string, enabled: boolean) {
+    await this.prisma.user.update({ where: { id: userId }, data: { paymentCallOptOutAt: enabled ? null : new Date() } });
+    if (!enabled) {
+      await this.prisma.recoveryCall.updateMany({
+        where: { userId, type: 'PAYMENT_PENDING', status: { in: ['PENDING', 'PROCESSING'] } },
+        data: { status: 'CANCELLED' },
+      });
+    }
+    return { paymentCalls: enabled };
+  }
+
+  /** Number for failed-payment calls: the mobile number on the account (given at sign-up/login). */
+  private paymentCallPhone(user: { phone: string | null; recoveryCallPhone: string | null }) {
+    for (const p of [user.phone, user.recoveryCallPhone]) {
+      if (!p) continue;
+      try { return this.normalizePhone(p); } catch { /* try the next one */ }
+    }
+    return null;
+  }
+
+  /** A failed-payment call only goes ahead while the payment is still failed and the order's products are still in the cart. */
+  private async paymentCallEligible(call: { userId: string; orderId: string | null }) {
+    if (!call.orderId) return false;
+    const order = await this.prisma.order.findUnique({
+      where: { id: call.orderId },
+      select: { status: true, paymentStatus: true, items: { select: { variantId: true } } },
+    });
+    if (!order || order.status !== 'PENDING_PAYMENT' || order.paymentStatus !== 'FAILED') return false;
+    const inCart = await this.prisma.cartItem.count({
+      where: { userId: call.userId, variantId: { in: order.items.map((i) => i.variantId) } },
+    });
+    return inCart > 0;
   }
 
   async scheduleAbandonedCart(userId: string) {
@@ -97,9 +134,11 @@ export class RecoveryService implements OnModuleInit, OnModuleDestroy {
   async schedulePaymentFollowUp(orderId: string) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      include: { user: { select: { recoveryCallConsentAt: true, recoveryCallPhone: true } } },
+      include: { user: { select: { phone: true, recoveryCallPhone: true, paymentCallOptOutAt: true } } },
     });
-    if (!order?.user.recoveryCallConsentAt || !order.user.recoveryCallPhone) return;
+    if (!order || order.user.paymentCallOptOutAt) return;
+    const phone = this.paymentCallPhone(order.user);
+    if (!phone) return;
 
     const scheduledAt = new Date(Date.now() + PAYMENT_FOLLOW_UP_DELAY_MS);
     const existing = await this.prisma.recoveryCall.findFirst({
@@ -109,7 +148,7 @@ export class RecoveryService implements OnModuleInit, OnModuleDestroy {
       if (existing.status === 'PENDING') {
         await this.prisma.recoveryCall.update({
           where: { id: existing.id },
-          data: { phone: order.user.recoveryCallPhone, scheduledAt },
+          data: { phone, scheduledAt },
         });
       }
       return;
@@ -121,7 +160,7 @@ export class RecoveryService implements OnModuleInit, OnModuleDestroy {
         userId: order.userId,
         orderId,
         type: 'PAYMENT_PENDING',
-        phone: order.user.recoveryCallPhone,
+        phone,
         scheduledAt,
       },
     });
@@ -159,14 +198,12 @@ export class RecoveryService implements OnModuleInit, OnModuleDestroy {
     const call = await this.prisma.recoveryCall.findUnique({
       where: { id: callId },
       include: {
-        user: { select: { recoveryCallConsentAt: true, recoveryCallPhone: true } },
+        user: { select: { recoveryCallConsentAt: true, recoveryCallPhone: true, phone: true, paymentCallOptOutAt: true } },
         order: { select: { orderNo: true, total: true, status: true, paymentStatus: true, items: { select: { productName: true } } } },
       },
     });
     if (!call || !['PROCESSING', 'DISPATCHED'].includes(call.status)) return null;
-    if (!call.user.recoveryCallConsentAt || call.user.recoveryCallPhone !== call.phone) return null;
-    if (call.type === 'PAYMENT_PENDING' && (call.order?.status !== 'PENDING_PAYMENT' || call.order.paymentStatus === 'PAID')) return null;
-    if (call.type === 'ABANDONED_CART' && !(await this.cartIsStillAbandoned(call.userId, call.createdAt))) return null;
+    if (!(await this.stillAllowed(call))) return null;
     const cartProductNames = call.type === 'ABANDONED_CART'
       ? (await this.prisma.cartItem.findMany({
           where: { userId: call.userId },
@@ -184,7 +221,7 @@ export class RecoveryService implements OnModuleInit, OnModuleDestroy {
   async optOut(userId: string) {
     await this.prisma.user.update({
       where: { id: userId },
-      data: { recoveryCallConsentAt: null, recoveryCallPhone: null },
+      data: { recoveryCallConsentAt: null, recoveryCallPhone: null, paymentCallOptOutAt: new Date() },
     });
     await this.prisma.recoveryCall.updateMany({
       where: { userId, status: { in: ['PENDING', 'PROCESSING'] } },
@@ -226,18 +263,11 @@ export class RecoveryService implements OnModuleInit, OnModuleDestroy {
 
     const call = await this.prisma.recoveryCall.findUnique({
       where: { id },
-      include: {
-        user: { select: { recoveryCallConsentAt: true, recoveryCallPhone: true } },
-        order: { select: { status: true, paymentStatus: true } },
-      },
+      include: { user: { select: { recoveryCallConsentAt: true, recoveryCallPhone: true, phone: true, paymentCallOptOutAt: true } } },
     });
     if (!call) return;
 
-    const stillConsented = !!call.user.recoveryCallConsentAt && call.user.recoveryCallPhone === call.phone;
-    const eligible = call.type === 'PAYMENT_PENDING'
-      ? call.order?.status === 'PENDING_PAYMENT' && call.order.paymentStatus !== 'PAID'
-      : call.type === 'ABANDONED_CART' && (await this.cartIsStillAbandoned(call.userId, call.createdAt));
-    if (!stillConsented || !eligible) {
+    if (!(await this.stillAllowed(call))) {
       await this.prisma.recoveryCall.update({ where: { id }, data: { status: 'CANCELLED' } });
       return;
     }
@@ -262,6 +292,18 @@ export class RecoveryService implements OnModuleInit, OnModuleDestroy {
         data: { status: 'FAILED', errorMessage: message.slice(0, 500) },
       });
     }
+  }
+
+  /** Re-checked right before dialling and again when the call connects. */
+  private async stillAllowed(call: {
+    type: string; userId: string; orderId: string | null; phone: string; createdAt: Date;
+    user: { recoveryCallConsentAt: Date | null; recoveryCallPhone: string | null; phone: string | null; paymentCallOptOutAt: Date | null };
+  }) {
+    if (call.type === 'PAYMENT_PENDING')
+      return !call.user.paymentCallOptOutAt && this.paymentCallPhone(call.user) === call.phone && (await this.paymentCallEligible(call));
+    if (call.type === 'ABANDONED_CART')
+      return !!call.user.recoveryCallConsentAt && call.user.recoveryCallPhone === call.phone && (await this.cartIsStillAbandoned(call.userId, call.createdAt));
+    return false;
   }
 
   private async cartIsStillAbandoned(userId: string, callCreatedAt: Date) {

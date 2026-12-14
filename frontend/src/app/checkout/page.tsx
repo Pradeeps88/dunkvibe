@@ -57,11 +57,6 @@ function Checkout() {
   const [done, setDone] = useState<Order | null>(null);
   const [pending, setPending] = useState<PendingOrder | null>(null);
   const [demo, setDemo] = useState<'upi' | 'card' | null>(null);
-  // Optional AI follow-up call about an unpaid online payment; saved with the delivery address's phone.
-  const [recoveryCallConsent, setRecoveryCallConsent] = useState(false);
-  useEffect(() => {
-    api<{ enabled: boolean }>('/recovery/consent').then((c) => setRecoveryCallConsent(c.enabled)).catch(() => {});
-  }, []);
 
   useEffect(() => {
     api<CartLine[]>('/cart').then(setCart).catch(() => setCart([]));
@@ -100,9 +95,6 @@ function Checkout() {
     if (!addr) { setErr('Please add a delivery address first.'); return; }
     setBusy(true);
     try {
-      const phone = addr.phone.trim().replace(/[\s()-]/g, '');
-      await api('/recovery/consent', { method: 'POST', body: JSON.stringify({ enabled: recoveryCallConsent, ...(recoveryCallConsent ? { phone } : {}) }) })
-        .catch(() => {}); // never block an order on the call preference
       if (method === 'COD') {
         if (pending) { await api(`/orders/mine/${pending.id}/cancel`, { method: 'PATCH' }).catch(() => {}); setPending(null); }
         const o = await createOrder('COD'); setDone(o); refreshCart(); return;
@@ -225,10 +217,9 @@ function Checkout() {
                 </label>
               ))}
             </div>
-            <label className="mt-4 flex cursor-pointer items-start gap-2 text-xs text-neutral-600">
-              <input type="checkbox" className="mt-0.5 h-4 w-4 accent-neutral-900" checked={recoveryCallConsent} onChange={(e) => setRecoveryCallConsent(e.target.checked)} />
-              <span>Optional: one automated Hindi/Hinglish follow-up call to my delivery number if this cart is still unpurchased after 1 day or an online payment is still pending after 10 minutes.</span>
-            </label>
+            <p className="mt-4 text-xs leading-relaxed text-neutral-500">
+              If an online payment fails and the items are still in your bag 10 minutes later, our automated assistant may call your registered mobile number once, in Hinglish, to help you finish. <Link href="/account" className="underline">Turn off</Link>
+            </p>
             <p className="mt-4 flex items-center gap-2 text-xs text-neutral-500"><ShieldIcon width="16" height="16" />Online payments open in Razorpay&apos;s secure window. We never see or store your card details.</p>
           </section>
         </div>

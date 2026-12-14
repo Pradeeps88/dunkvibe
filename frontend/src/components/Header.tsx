@@ -7,7 +7,11 @@ import { BagIcon, CloseIcon, LogoutIcon, MenuIcon, SearchIcon } from './Icons';
 import UserMenu from './account/UserMenu';
 import SearchPanel from './SearchPanel';
 import { ACCOUNT_NAV, initials } from './account/nav';
+import { SUBSECTIONS, slugFromHref } from '@/lib/subsections';
 import { useScrollLock } from '@/hooks/useScrollLock';
+
+// Colour of the top edge of the homepage hero; the clear header fades from it into the photo.
+const HERO_TOP = '#111111';
 
 const NAV = [
   ['Shop All', '/shop'], ['T-Shirts', '/shop?category=t-shirts'], ['Jeans', '/shop?category=jeans'],
@@ -40,16 +44,45 @@ export default function Header() {
   }, [cartCount]);
 
   const clear = path === '/' && !scrolled && !search;
+  // iOS Safari paints the status bar / Dynamic Island strip with theme-color (older iOS) or the page's
+  // background (newer iOS). Over the dark hero, match the header's dark top so the strip and the photo
+  // read as one surface; everywhere else keep it white like the solid header.
+  useEffect(() => {
+    const color = clear ? HERO_TOP : '#ffffff';
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.appendChild(meta); }
+    meta.content = color;
+    document.documentElement.style.backgroundColor = color;
+  }, [clear]);
   if (path.startsWith('/admin') && path !== '/admin/login') return null;
 
   return (
     <>
-      <header className={`sticky top-0 z-40 transition-colors duration-500 ${clear ? 'bg-transparent text-white' : 'border-b border-neutral-200/70 bg-white/90 text-neutral-900 backdrop-blur-xl'}`}>
+      <header className={`sticky top-0 z-40 transition-colors duration-500 ${clear ? 'bg-gradient-to-b from-[#111111] via-[#111111]/60 to-transparent text-white' : 'border-b border-neutral-200/70 bg-white/90 text-neutral-900 backdrop-blur-xl'}`}>
         <div className="mx-auto grid h-[72px] max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 md:px-6">
           <div className="flex items-center">
             <button className="lg:hidden" onClick={() => setOpen(true)} aria-label="Menu"><MenuIcon strokeWidth="1.3" /></button>
             <nav className="hidden gap-7 text-[11px] font-medium uppercase tracking-[0.2em] lg:flex">
-              {NAV.slice(0, 4).map(([l, h]) => <Link key={h} href={h} className="link-underline">{l}</Link>)}
+              {NAV.map(([l, h]) => {
+                const subs = SUBSECTIONS[slugFromHref(h)];
+                if (!subs) return <Link key={h} href={h} className="link-underline">{l}</Link>;
+                return (
+                  <div key={h} className="group/nav relative">
+                    <Link href={h} className="link-underline">{l}</Link>
+                    {/* hover menu: sub-sections, all coming soon */}
+                    <div className="invisible absolute left-1/2 top-full z-50 w-64 -translate-x-1/2 pt-5 opacity-0 transition-all duration-200 group-hover/nav:visible group-hover/nav:opacity-100 group-focus-within/nav:visible group-focus-within/nav:opacity-100">
+                      <div className="rounded-2xl border border-neutral-200 bg-white p-2 text-neutral-900 shadow-xl">
+                        <Link href={h} className="block rounded-lg px-3 py-2 text-[11px] font-semibold hover:bg-neutral-100">All {l}</Link>
+                        {subs.map((s) => (
+                          <span key={s} className="flex items-center justify-between rounded-lg px-3 py-2 text-[11px] text-neutral-400">
+                            {s}<span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[9px] font-semibold tracking-[0.1em] text-neutral-500">Coming soon</span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </nav>
           </div>
           <Link href="/" aria-label="DUNK VIBES home" className="block transition-opacity hover:opacity-80">
@@ -81,7 +114,14 @@ export default function Header() {
           <nav className="mt-10 flex flex-col gap-1">
             {NAV.map(([l, h], i) => (
               <Link key={h} href={h} style={{ transitionDelay: open ? `${i * 50 + 100}ms` : '0ms' }}
-                className={`px-3 py-3 font-display text-2xl transition-all duration-300 hover:bg-neutral-100 ${open ? 'translate-x-0 opacity-100' : '-translate-x-4 opacity-0'}`}>{l}</Link>
+                className={`px-3 py-3 font-display text-2xl transition-all duration-300 hover:bg-neutral-100 ${open ? 'translate-x-0 opacity-100' : '-translate-x-4 opacity-0'}`}>
+                {l}
+                {SUBSECTIONS[slugFromHref(h)] && (
+                  <span className="mt-1.5 flex flex-wrap gap-1.5 font-sans">
+                    {SUBSECTIONS[slugFromHref(h)].map((s) => <span key={s} className="rounded-full border border-neutral-200 px-2 py-0.5 text-[10px] text-neutral-400">{s} · soon</span>)}
+                  </span>
+                )}
+              </Link>
             ))}
           </nav>
           {user?.role === 'CUSTOMER' && (

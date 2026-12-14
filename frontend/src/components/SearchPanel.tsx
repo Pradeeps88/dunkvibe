@@ -2,6 +2,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { taste } from '@/lib/taste';
 import { api, imgUrl, inr, Product } from '@/lib/api';
 import { CloseIcon, SearchIcon } from './Icons';
 
@@ -36,7 +37,7 @@ export default function SearchPanel({ open, onClose }: { open: boolean; onClose:
     return () => { live = false; clearTimeout(t); };
   }, [q]);
 
-  const go = (term: string) => { const t = term.trim(); if (!t) return input.current?.focus(); onClose(); router.push(`/shop?q=${encodeURIComponent(t)}`); };
+  const go = (term: string) => { const t = term.trim(); if (!t) return input.current?.focus(); taste.search(t); onClose(); router.push(`/shop?q=${encodeURIComponent(t)}`); };
   const submit = (e: FormEvent) => { e.preventDefault(); go(q); };
 
   return (

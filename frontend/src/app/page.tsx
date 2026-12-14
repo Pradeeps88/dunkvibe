@@ -5,43 +5,42 @@ import { api, Category, imgUrl, Product } from '@/lib/api';
 import ProductCard, { ProductSkeleton } from '@/components/ProductCard';
 import Reveal from '@/components/Reveal';
 import ShowcaseCard from '@/components/ShowcaseCard';
+import { BannerSlider, CarouselRow, Slide, Ticker } from '@/components/Carousel';
+import { rankForShopper, taste } from '@/lib/taste';
 import { ArrowIcon, ReturnIcon, ShieldIcon, StarIcon, TruckIcon } from '@/components/Icons';
 
-function Heading({ eyebrow, title, href }: { eyebrow: string; title: string; href?: string }) {
-  return (
-    <Reveal className="flex items-end justify-between gap-4">
-      <div>
-        <p className="text-[11px] font-medium uppercase tracking-[0.35em] text-brand-accent">{eyebrow}</p>
-        <h2 className="mt-4 font-display text-4xl md:text-6xl">{title}</h2>
-      </div>
-      {href && <Link href={href} className="link-underline group flex shrink-0 items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em]">View all <ArrowIcon className="transition group-hover:translate-x-1" /></Link>}
-    </Reveal>
-  );
-}
-
-function Grid({ eyebrow, title, items, showcase }: { eyebrow: string; title: string; items: Product[] | null; showcase?: boolean }) {
-  return (
-    <section className="mx-auto max-w-7xl px-4 py-16 md:px-6 md:py-24">
-      <Heading eyebrow={eyebrow} title={title} href="/shop" />
-      <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:mt-14 md:grid-cols-4 md:gap-x-6">
-        {items ? items.map((p, i) => <Reveal key={p.id} delay={(i % 4) * 150}>{showcase ? <ShowcaseCard p={p} rank={i + 1} /> : <ProductCard p={p} />}</Reveal>)
-          : Array.from({ length: 4 }).map((_, i) => <ProductSkeleton key={i} />)}
-      </div>
-    </section>
-  );
-}
+const SLIDES: Slide[] = [
+  { img: '/editorial/banner-essentials.jpg', eyebrow: 'The DV Essential Tee', title: 'Four colours. One perfect tee.', text: 'Black, maroon, navy and olive, with an embroidered DV logo on the chest.', cta: 'Shop tees', href: '/shop?category=t-shirts' },
+  { img: '/editorial/banner-jackets.jpg', eyebrow: 'New season', title: 'Layer up in jackets', text: 'Bombers and biker jackets built for cooler evenings.', cta: 'Shop jackets', href: '/shop?category=jackets', align: 'right' },
+  { img: '/editorial/banner-crew.jpg', eyebrow: 'For the crew', title: 'Everyday fits, together', text: 'Tees, denim and hoodies that go with everything you own.', cta: 'Shop all', href: '/shop' },
+  { img: '/editorial/banner-new.jpg', eyebrow: 'Just landed', title: 'Fresh drops every week', text: 'New jeans and hoodies are on the rail now.', cta: 'Shop jeans', href: '/shop?category=jeans', align: 'right' },
+];
+const LOOKS = [
+  { img: '/editorial/look-jacket.jpg', title: 'City layers', sub: 'Biker jacket and light-wash denim', href: '/shop?category=jackets' },
+  { img: '/editorial/look-denim.jpg', title: 'Off-duty denim', sub: 'Patched jeans and a grey hoodie', href: '/shop?category=jeans' },
+  { img: '/editorial/look-layers.jpg', title: 'Smart, relaxed', sub: 'A navy tee does the work', href: '/shop?category=t-shirts' },
+  { img: '/editorial/look-weekend.jpg', title: 'Weekend uniform', sub: 'Hoodie, tee and patched denim', href: '/shop?category=hoodies' },
+];
 
 export default function Home() {
   const [featured, setFeatured] = useState<Product[] | null>(null);
   const [latest, setLatest] = useState<Product[] | null>(null);
   const [cats, setCats] = useState<Category[]>([]);
+  // Rows tailored to this shopper's past searches, views and bag adds (null until we know there is history).
+  const [forYou, setForYou] = useState<{ picks: Product[]; fresh: Product[]; recent: Product[] } | null>(null);
   const [subscribed, setSubscribed] = useState(false);
   const [site, setSite] = useState<Record<string, string>>({ hero: '/editorial/hero.jpg', story: '/editorial/story.jpg', lookbook: '/editorial/flatlay.jpg' });
   useEffect(() => {
     api('/site').then(setSite).catch(() => {});
-    api('/products?featured=true&limit=4').then((r) => setFeatured(r.items)).catch(() => setFeatured([]));
-    api('/products?limit=8').then((r) => setLatest(r.items)).catch(() => setLatest([]));
+    api('/products?featured=true&limit=8').then((r) => setFeatured(r.items)).catch(() => setFeatured([]));
+    api('/products?limit=12').then((r) => setLatest(r.items)).catch(() => setLatest([]));
     api('/categories').then(setCats).catch(() => {});
+    if (taste.hasSignal()) api('/products?limit=48').then((r) => {
+      const all: Product[] = r.items;
+      const picks = rankForShopper(all).slice(0, 8);
+      const fresh = rankForShopper(all.slice(0, 16), { freshness: 3 }).filter((p) => !picks.slice(0, 4).includes(p)).slice(0, 8);
+      setForYou({ picks, fresh, recent: taste.recentlyViewed(all).slice(0, 8) });
+    }).catch(() => {});
   }, []);
 
   return (
@@ -70,6 +69,8 @@ export default function Home() {
         </div>
       </section>
 
+      <Ticker items={['Free shipping above ₹999', '7-day easy returns', 'Cash on delivery available', 'New drops every week', 'Secure UPI & card payments']} />
+
       {/* VALUE STRIP — understated */}
       <section className="border-b border-neutral-200">
         <div className="mx-auto grid max-w-7xl grid-cols-2 divide-neutral-200 px-4 md:grid-cols-4 md:divide-x md:px-6">
@@ -87,27 +88,32 @@ export default function Home() {
         </div>
       </section>
 
-      {/* CATEGORIES */}
-      <section className="mx-auto max-w-7xl px-4 py-16 md:px-6 md:py-24">
-        <Heading eyebrow="Explore" title="Shop by category" />
-        <div className="mt-10 grid grid-cols-2 gap-3 md:mt-14 md:grid-cols-4 md:gap-5">
-          {cats.map((c, i) => (
-            <Reveal key={c.id} delay={i * 100}>
-              <Link href={`/shop?category=${c.slug}`} className="group relative block aspect-[3/4] overflow-hidden rounded-2xl bg-neutral-200 shadow-sm transition-shadow duration-500 hover:shadow-xl">
-                {c.products?.[0]?.imageUrl && (
-                  <img src={imgUrl(c.products[0].imageUrl)} alt={c.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-105" />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/5 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-5 text-white md:p-6">
-                  <div className="text-[10px] uppercase tracking-[0.3em] text-white/70">{c._count?.products} styles</div>
-                  <div className="mt-1 font-display text-2xl md:text-3xl">{c.name}</div>
-                  <span className="mt-4 inline-flex translate-y-2 items-center gap-2 rounded-full bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-900 opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">Shop now <ArrowIcon width="14" height="14" /></span>
-                </div>
-              </Link>
-            </Reveal>
-          ))}
-        </div>
-      </section>
+      {/* FOR YOU — appears once the shopper has browsing history on this device */}
+      {forYou && forYou.picks.length > 0 && (
+        <CarouselRow eyebrow="Based on what you love" title="Picked for you" href="/shop" item="w-[46%] sm:w-[31%] md:w-[23.5%]">
+          {forYou.picks.map((p) => <ProductCard key={p.id} p={p} />)}
+        </CarouselRow>
+      )}
+
+      {/* CATEGORIES — swipeable row */}
+      <CarouselRow eyebrow="Explore" title="Shop by category" href="/shop" item="w-[62%] sm:w-[40%] md:w-[23.5%]">
+        {cats.map((c) => (
+          <Link key={c.id} href={`/shop?category=${c.slug}`} className="group relative block aspect-[3/4] overflow-hidden rounded-2xl bg-neutral-200 shadow-sm transition-shadow duration-500 hover:shadow-xl">
+            {c.products?.[0]?.imageUrl && (
+              <img src={imgUrl(c.products[0].imageUrl)} alt={c.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-105" />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/5 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 p-5 text-white md:p-6">
+              <div className="text-[10px] uppercase tracking-[0.3em] text-white/70">{c._count?.products} styles</div>
+              <div className="mt-1 font-display text-2xl md:text-3xl">{c.name}</div>
+              <span className="mt-4 inline-flex translate-y-2 items-center gap-2 rounded-full bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-900 opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">Shop now <ArrowIcon width="14" height="14" /></span>
+            </div>
+          </Link>
+        ))}
+      </CarouselRow>
+
+      {/* PROMO BANNERS — auto-sliding */}
+      <div className="pb-6"><BannerSlider slides={SLIDES} /></div>
 
       <div className="relative overflow-hidden bg-[#0b0b0b] text-white">
         {/* drifting gold wordmark behind the grid */}
@@ -116,7 +122,11 @@ export default function Home() {
         </div>
         <div className="pointer-events-none absolute -left-40 top-10 h-96 w-96 animate-pulse rounded-full bg-[#c8a15a]/15 blur-3xl" />
         <div className="pointer-events-none absolute -right-40 bottom-0 h-96 w-96 animate-pulse rounded-full bg-[#c8a15a]/10 blur-3xl [animation-delay:1.5s]" />
-        <div className="relative [&_h3]:text-white [&_.line-through]:text-white/40"><Grid eyebrow="Most loved" title="Bestsellers" items={featured} showcase /></div>
+        <div className="relative pt-6 [&_h3]:text-white [&_.line-through]:text-white/40">
+          <CarouselRow dark eyebrow="Most loved" title="Bestsellers" href="/shop" item="w-[62%] sm:w-[40%] md:w-[23.5%] pt-3">
+            {(featured && featured.length ? featured : latest ?? []).map((p, i) => <ShowcaseCard key={p.id} p={p} rank={i + 1} />)}
+          </CarouselRow>
+        </div>
       </div>
 
       {/* EDITORIAL STORY */}
@@ -165,7 +175,34 @@ export default function Home() {
         </div>
       </section>
 
-      <Grid eyebrow="Just in" title="New arrivals" items={latest} />
+      {/* SHOP THE LOOK — lifestyle carousel */}
+      <CarouselRow eyebrow="Get the look" title="Shop the look" item="w-[72%] sm:w-[44%] md:w-[31.5%]">
+        {LOOKS.map((l) => (
+          <Link key={l.title} href={l.href} className="group relative block aspect-[4/5] overflow-hidden rounded-2xl bg-neutral-200">
+            <img src={l.img} alt={l.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-105" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 text-white">
+              <div><div className="font-display text-2xl md:text-3xl">{l.title}</div><div className="mt-1 text-xs text-white/75">{l.sub}</div></div>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-neutral-900 transition-transform duration-500 group-hover:-rotate-45"><ArrowIcon width="16" height="16" /></span>
+            </div>
+          </Link>
+        ))}
+      </CarouselRow>
+
+      {/* NEW ARRIVALS — product carousel */}
+      {latest === null ? (
+        <section className="mx-auto max-w-7xl px-4 py-14 md:px-6"><div className="grid grid-cols-2 gap-4 md:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <ProductSkeleton key={i} />)}</div></section>
+      ) : (
+        <CarouselRow eyebrow="Just in" title={forYou?.fresh.length ? 'New in your style' : 'New arrivals'} href="/shop" item="w-[46%] sm:w-[31%] md:w-[23.5%]">
+          {(forYou?.fresh.length ? forYou.fresh : latest).map((p) => <ProductCard key={p.id} p={p} />)}
+        </CarouselRow>
+      )}
+
+      {forYou && forYou.recent.length > 1 && (
+        <CarouselRow eyebrow="Pick up where you left off" title="Recently viewed" item="w-[40%] sm:w-[26%] md:w-[18.5%]">
+          {forYou.recent.map((p) => <ProductCard key={p.id} p={p} />)}
+        </CarouselRow>
+      )}
 
       {/* #WEARYOURVIBE — shoppable photo strip from real product images */}
       {latest && latest.filter((p) => p.imageUrl).length >= 4 && (

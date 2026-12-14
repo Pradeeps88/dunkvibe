@@ -4,6 +4,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { api, Category, Product } from '@/lib/api';
 import ProductCard, { ProductSkeleton } from '@/components/ProductCard';
 import { CloseIcon } from '@/components/Icons';
+import { useToast } from '@/components/Toast';
+import { SUBSECTIONS } from '@/lib/subsections';
+import { taste } from '@/lib/taste';
 
 function Shop() {
   const sp = useSearchParams();
@@ -13,8 +16,11 @@ function Shop() {
   const category = sp.get('category') ?? '';
   const sort = sp.get('sort') ?? '';
   const q = sp.get('q') ?? '';
+  const subs = SUBSECTIONS[category];
+  const toast = useToast();
 
   useEffect(() => { api('/categories').then(setCats).catch(() => {}); }, []);
+  useEffect(() => { taste.category(category); }, [category]);
   useEffect(() => {
     setItems(null);
     const qs = new URLSearchParams({ ...(category && { category }), ...(sort && { sort }), ...(q && { q }), limit: '48' });
@@ -36,6 +42,17 @@ function Shop() {
       </div>
       <div className="sticky top-[calc(72px+env(safe-area-inset-top))] z-30 transition-[top] duration-300 ease-out [html[data-header-hidden]_&]:top-[env(safe-area-inset-top)] border-b border-neutral-100 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:px-6">
+          {subs && !q && (
+            <div className="no-scrollbar -mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 md:mx-0 md:px-0" aria-label="Sub-sections">
+              <span className="chip chip-active shrink-0 py-2">All</span>
+              {subs.map((s) => (
+                <button key={s} type="button" onClick={() => toast(`${s} is coming soon`)} title="Coming soon"
+                  className="chip flex shrink-0 items-center gap-2 py-2 text-neutral-400">
+                  {s}<span className="rounded-full bg-neutral-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-neutral-500">Soon</span>
+                </button>
+              ))}
+            </div>
+          )}
           <div className="flex items-center justify-end gap-2 md:ml-auto">
             {q && (
               <button onClick={() => set('q', '')} className="chip chip-active flex items-center gap-2 py-2">

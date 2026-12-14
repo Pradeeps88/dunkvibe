@@ -19,6 +19,7 @@ model User {
   phoneVerified Boolean @default(false)
   recoveryCallPhone String?
   recoveryCallConsentAt DateTime?
+  paymentCallOptOutAt DateTime?   // set when the customer turns off failed-payment help calls
   emailVerified Boolean @default(false)
   passwordChangedAt DateTime?
   role      String   @default("CUSTOMER")

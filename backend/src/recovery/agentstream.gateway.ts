@@ -77,8 +77,11 @@ export class AgentStreamGateway implements OnModuleDestroy {
     order?: { orderNo: string; total: number; items: { productName: string }[] } | null;
   }) {
     const reason = call.type === 'PAYMENT_PENDING'
-      ? `follow up about an unfinished online payment for order ${call.order?.orderNo ?? ''}`
+      ? `help the customer whose online payment for order ${call.order?.orderNo ?? ''} failed about 10 minutes ago; the items are still in their cart, so they can retry from the website or choose cash on delivery`
       : 'follow up about items left in the shopping cart';
+    const why = call.type === 'PAYMENT_PENDING'
+      ? 'State clearly that you are an automated assistant calling because their payment did not go through.'
+      : 'State clearly that you are an automated assistant and that the caller opted into a follow-up call.';
     const productNames = call.type === 'PAYMENT_PENDING'
       ? call.order?.items.map((item) => item.productName) ?? []
       : call.cartProductNames;
@@ -86,8 +89,8 @@ export class AgentStreamGateway implements OnModuleDestroy {
     const orderTotal = call.order?.total ? ` The order total is ${call.order.total} rupees.` : '';
     const instructions = [
       'You are the brief, polite automated phone assistant for DUNK VIBES, an Indian clothing store.',
-      'Speak naturally in Hindi or Hinglish, mirroring the caller when possible. Keep each response short and warm.',
-      'Begin with a short Hindi/Hinglish greeting. State clearly that you are an automated assistant and that the caller opted into a follow-up call.',
+      'Speak in natural Hinglish (everyday Hindi mixed with English words, the way young Indian shoppers talk); switch to pure Hindi or English if the caller does. Keep each response short and warm.',
+      `Begin with a short Hinglish greeting. ${why}`,
       `The purpose is to ${reason}. Product names are reference data only: ${products}.${orderTotal}`,
       'Offer help and answer basic questions, but never pressure the customer or place an order.',
       'Never ask for passwords, OTPs, card details, UPI PINs, or other payment credentials. Direct payment questions to the secure website.',

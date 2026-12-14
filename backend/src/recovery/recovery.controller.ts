@@ -4,6 +4,10 @@ import { JwtAuthGuard, RolesGuard } from '../common/guards';
 import { AuthUser, CurrentUser, Roles } from '../common/roles';
 import { RecoveryService } from './recovery.service';
 
+class PaymentCallsDto {
+  @IsBoolean() enabled!: boolean;
+}
+
 class RecoveryConsentDto {
   @IsBoolean() enabled!: boolean;
   @ValidateIf((dto: RecoveryConsentDto) => dto.enabled)
@@ -20,6 +24,11 @@ export class RecoveryController {
   @Get('consent')
   consent(@CurrentUser() user: AuthUser) {
     return this.recovery.getConsent(user.id);
+  }
+
+  @Post('payment-calls')
+  setPaymentCalls(@Body() dto: PaymentCallsDto, @CurrentUser() user: AuthUser) {
+    return this.recovery.setPaymentCalls(user.id, dto.enabled);
   }
 
   @Post('consent')

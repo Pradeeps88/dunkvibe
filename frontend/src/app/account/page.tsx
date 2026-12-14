@@ -11,12 +11,16 @@ function Account() {
   const [recoveryCallEnabled, setRecoveryCallEnabled] = useState(false);
   const [recoveryCallBusy, setRecoveryCallBusy] = useState(false);
   const [recoveryCallError, setRecoveryCallError] = useState('');
+  const [paymentCalls, setPaymentCalls] = useState<boolean | null>(null);
+  const [accountPhone, setAccountPhone] = useState<string | null>(null);
   const load = () => api<Order[]>('/orders/mine').then(setOrders);
   useEffect(() => {
     load();
-    api<{ enabled: boolean; phone: string | null }>('/recovery/consent').then((consent) => {
+    api<{ enabled: boolean; phone: string | null; paymentCalls: boolean; accountPhone: string | null }>('/recovery/consent').then((consent) => {
       setRecoveryCallEnabled(consent.enabled);
       setRecoveryPhone(consent.phone ?? '');
+      setPaymentCalls(consent.paymentCalls);
+      setAccountPhone(consent.accountPhone);
     }).catch((e: Error) => setRecoveryCallError(e.message));
   }, []);
   async function saveRecoveryCallPreference(enabled: boolean) {
@@ -35,6 +39,12 @@ function Account() {
     } finally {
       setRecoveryCallBusy(false);
     }
+  }
+  async function togglePaymentCalls(enabled: boolean) {
+    setRecoveryCallError(''); setRecoveryCallBusy(true);
+    try { await api('/recovery/payment-calls', { method: 'POST', body: JSON.stringify({ enabled }) }); setPaymentCalls(enabled); }
+    catch (e: any) { setRecoveryCallError(e.message); }
+    finally { setRecoveryCallBusy(false); }
   }
   async function cancel(id: string) {
     if (!confirm('Cancel this order?')) return;
@@ -73,8 +83,20 @@ function Account() {
       </div>
       <section className="card mt-8 space-y-3">
         <h2 className="font-semibold">AI follow-up calls</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-neutral-50 p-4">
+          <div className="min-w-0 text-sm">
+            <div className="font-medium">Payment help calls</div>
+            <p className="text-neutral-600">If an online payment fails and the items are still in your bag after 10 minutes, our assistant calls {accountPhone ? <b>{accountPhone}</b> : 'your registered mobile number'} once, in Hinglish.</p>
+          </div>
+          {paymentCalls !== null && (
+            <button className={paymentCalls ? 'btn-outline' : 'btn'} disabled={recoveryCallBusy} onClick={() => togglePaymentCalls(!paymentCalls)}>
+              {paymentCalls ? 'Turn off' : 'Turn on'}
+            </button>
+          )}
+        </div>
+        <div className="pt-2 text-sm font-medium">Cart reminder calls (optional)</div>
         <p className="text-sm text-neutral-600">
-          Optional Hindi/Hinglish calls about an unpurchased cart or an unfinished online payment. You can turn off future calls at any time.
+          One Hindi/Hinglish call if items sit in your bag for a day. Off unless you opt in.
         </p>
         {recoveryCallEnabled ? (
           <div className="flex flex-wrap items-center gap-3">
