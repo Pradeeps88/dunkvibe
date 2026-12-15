@@ -17,7 +17,6 @@ const FOOTER_BG = '#0a0a0a';
 
 const NAV = [
   ['Home', '/'], ['T-Shirts', '/shop?category=t-shirts'], ['Jeans', '/shop?category=jeans'],
-  ['Hoodies', '/shop?category=hoodies'], ['Jackets', '/shop?category=jackets'],
 ];
 
 export default function Header() {

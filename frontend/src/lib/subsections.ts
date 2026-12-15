@@ -9,7 +9,7 @@ const sub = (name: string, m: { fits?: string[]; words?: string[] } = {}): Sub =
 
 export const SUBSECTIONS: Record<string, Sub[]> = {
   't-shirts': [
-    sub('Straight fit', { fits: ['regular', 'straight'] }), sub('Oversized', { fits: ['oversized'], words: ['oversized'] }),
+    sub('Oversized T-Shirts', { fits: ['oversized'], words: ['oversized'] }), sub('Straight fit', { fits: ['regular', 'straight'] }),
     sub('Graphic', { words: ['graphic', 'print'] }), sub('Polo', { words: ['polo'] }), sub('Henley', { words: ['henley'] }),
     sub('Full sleeve', { words: ['full sleeve', 'long sleeve'] }), sub('Acid wash', { words: ['acid'] }),
   ],

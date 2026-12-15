@@ -6,7 +6,7 @@ import { taste } from '@/lib/taste';
 import { api, imgUrl, inr, Product } from '@/lib/api';
 import { CloseIcon, SearchIcon } from './Icons';
 
-const POPULAR = ['T-shirt', 'Jeans', 'Hoodie', 'Jacket', 'Black'];
+const POPULAR = ['T-shirt', 'Jeans', 'Baggy', 'Black', 'Olive'];
 
 /** The site's one search box: live product suggestions as you type, Enter for all results. */
 export default function SearchPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -46,7 +46,7 @@ export default function SearchPanel({ open, onClose }: { open: boolean; onClose:
         <form onSubmit={submit} role="search" className="relative">
           <SearchIcon className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-neutral-400" />
           <input ref={input} type="search" enterKeyHint="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)}
-            aria-label="Search products" placeholder="Search tees, jeans, hoodies, jackets…" className="input input-search py-3.5 pl-12 pr-12 text-base [&::-webkit-search-cancel-button]:hidden" />
+            aria-label="Search products" placeholder="Search tees and jeans…" className="input input-search py-3.5 pl-12 pr-12 text-base [&::-webkit-search-cancel-button]:hidden" />
           {q && <button type="button" aria-label="Clear search" onClick={() => { setQ(''); input.current?.focus(); }}
             className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-900"><CloseIcon width="16" height="16" /></button>}
         </form>
@@ -59,7 +59,7 @@ export default function SearchPanel({ open, onClose }: { open: boolean; onClose:
         ) : hits === null ? (
           <div className="mt-4 space-y-2">{[0, 1, 2].map((i) => <div key={i} className="skeleton h-14" />)}</div>
         ) : hits.length === 0 ? (
-          <p className="mt-5 text-sm text-neutral-500">No products match “{q.trim()}”. Try a different word, like <button type="button" onClick={() => go('hoodie')} className="font-semibold text-brand-accent hover:underline">hoodie</button> or <button type="button" onClick={() => go('tee')} className="font-semibold text-brand-accent hover:underline">tee</button>.</p>
+          <p className="mt-5 text-sm text-neutral-500">No products match “{q.trim()}”. Try a different word, like <button type="button" onClick={() => go('jeans')} className="font-semibold text-brand-accent hover:underline">jeans</button> or <button type="button" onClick={() => go('tee')} className="font-semibold text-brand-accent hover:underline">tee</button>.</p>
         ) : (
           <div className="mt-4">
             <ul className="divide-y divide-neutral-100">

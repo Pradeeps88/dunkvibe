@@ -11,15 +11,15 @@ import { ArrowIcon, ReturnIcon, ShieldIcon, StarIcon, TruckIcon } from '@/compon
 
 const SLIDES: Slide[] = [
   { img: '/editorial/banner-essentials.jpg', eyebrow: 'The DV Essential Tee', title: 'Four colours. One perfect tee.', text: 'Black, maroon, navy and olive, with an embroidered DV logo on the chest.', cta: 'Shop tees', href: '/shop?category=t-shirts' },
-  { img: '/editorial/banner-jackets.jpg', eyebrow: 'New season', title: 'Layer up in jackets', text: 'Bombers and biker jackets built for cooler evenings.', cta: 'Shop jackets', href: '/shop?category=jackets', align: 'right' },
-  { img: '/editorial/banner-crew.jpg', eyebrow: 'For the crew', title: 'Everyday fits, together', text: 'Tees, denim and hoodies that go with everything you own.', cta: 'Shop all', href: '/shop' },
-  { img: '/editorial/banner-new.jpg', eyebrow: 'Just landed', title: 'Fresh drops every week', text: 'New jeans and hoodies are on the rail now.', cta: 'Shop jeans', href: '/shop?category=jeans', align: 'right' },
+  { img: '/editorial/banner-denim.jpg', eyebrow: 'New season', title: 'Denim, done right', text: 'Baggy light blue and straight fit, with the DV logo front and back.', cta: 'Shop jeans', href: '/shop?category=jeans', align: 'right' },
+  { img: '/editorial/banner-crew.jpg', eyebrow: 'For the crew', title: 'Everyday fits, together', text: 'Tees and denim that go with everything you own.', cta: 'Shop all', href: '/shop' },
+  { img: '/editorial/banner-new.jpg', eyebrow: 'Just landed', title: 'Fresh drops every week', text: 'New tees and jeans are on the rail now.', cta: 'Shop all', href: '/shop', align: 'right' },
 ];
 const LOOKS = [
-  { img: '/editorial/look-jacket.jpg', title: 'City layers', sub: 'Leather biker, black tee and straight jeans', href: '/shop?category=jackets' },
-  { img: '/editorial/look-denim.jpg', title: 'Off-duty denim', sub: 'Grey zip hoodie, black tee and baggy light jeans', href: '/shop?category=jeans' },
+  { img: '/editorial/look-blue-tee.jpg', title: 'Clear skies', sub: 'Blue tee and baggy light jeans', href: '/shop?category=jeans' },
+  { img: '/editorial/look-maroon-tee.jpg', title: 'Off-duty denim', sub: 'Maroon tee and straight blue jeans', href: '/shop?category=jeans' },
   { img: '/editorial/look-layers.jpg', title: 'Smart, relaxed', sub: 'Black DV tee and straight blue jeans', href: '/shop?category=t-shirts' },
-  { img: '/editorial/look-weekend.jpg', title: 'Weekend uniform', sub: 'Rust hoodie, olive tee and cargo denim', href: '/shop?category=hoodies' },
+  { img: '/editorial/look-olive-tee.jpg', title: 'Weekend uniform', sub: 'Olive tee and baggy light jeans', href: '/shop?category=t-shirts' },
 ];
 
 export default function Home() {
@@ -42,6 +42,9 @@ export default function Home() {
       setForYou({ picks, fresh, recent: taste.recentlyViewed(all).slice(0, 8) });
     }).catch(() => {});
   }, []);
+
+  // Featured products first, topped up with the newest so the row is never nearly empty.
+  const bestsellers = featured ? [...featured, ...(latest ?? []).filter((p) => !featured.some((f) => f.id === p.id))].slice(0, 8) : [];
 
   return (
     <>
@@ -107,7 +110,17 @@ export default function Home() {
               <span className="mt-4 inline-flex translate-y-2 items-center gap-2 rounded-full bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-900 opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">Shop now <ArrowIcon width="14" height="14" /></span>
             </div>
           </Link>
-        ))}
+        )).concat(cats.length ? [
+          <div key="soon-oversized" className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-neutral-200 shadow-sm">
+            <img src="/editorial/soon-oversized.jpg" alt="Oversized T-Shirts" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/5 to-transparent" />
+            <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-900">Coming soon</span>
+            <div className="absolute inset-x-0 bottom-0 p-5 text-white md:p-6">
+              <div className="text-[10px] uppercase tracking-[0.3em] text-white/70">Dropping next</div>
+              <div className="mt-1 font-display text-2xl md:text-3xl">Oversized T-Shirts</div>
+            </div>
+          </div>,
+        ] : [])}
       </CarouselRow>
 
       {/* PROMO BANNERS — auto-sliding */}
@@ -122,7 +135,7 @@ export default function Home() {
         <div className="pointer-events-none absolute -right-40 bottom-0 h-96 w-96 animate-pulse rounded-full bg-[#c8a15a]/10 blur-3xl [animation-delay:1.5s]" />
         <div className="relative pt-6 [&_h3]:text-white [&_.line-through]:text-white/40">
           <CarouselRow dark eyebrow="Most loved" title="Bestsellers" href="/shop" item="w-[62%] sm:w-[40%] md:w-[23.5%] pt-3">
-            {(featured && featured.length ? featured : latest ?? []).map((p, i) => <ShowcaseCard key={p.id} p={p} rank={i + 1} />)}
+            {bestsellers.map((p, i) => <ShowcaseCard key={p.id} p={p} rank={i + 1} />)}
           </CarouselRow>
         </div>
       </div>
@@ -163,7 +176,7 @@ export default function Home() {
             <p className="text-[10px] font-medium uppercase tracking-[0.5em] text-[#b08d4f]">Lookbook</p>
             <h3 className="mt-4 font-display text-5xl leading-[1.05] text-neutral-900 md:text-6xl"><em>Everyday,</em><br />elevated.</h3>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-neutral-600">
-              Clean tees, relaxed layers and the pieces that pull an outfit together. Build your everyday look in one go.
+              Clean tees, relaxed denim and the pieces that pull an outfit together. Build your everyday look in one go.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/shop" className="btn">Shop the look</Link>

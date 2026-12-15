@@ -33,7 +33,9 @@ const catalog: Record<string, [string, number, number, string, string][]> = {
 };
 // Products taken off the store (illustrated mockups replaced by realistic photos). Hidden, not deleted, so past orders
 // keep their products. Runs on every seed: to bring one back, remove it from this list rather than re-enabling it in admin.
-const RETIRED = ['classic-blue-slim-jeans', 'patchwork-distressed-jeans'];
+const RETIRED = ['classic-blue-slim-jeans', 'patchwork-distressed-jeans', 'baggy-cargo-jeans', 'bootcut-blue-jeans'];
+// Whole sections taken off the store, hidden with all their products. Also re-applied on every seed.
+const RETIRED_SECTIONS = ['hoodies', 'jackets'];
 const ORDER = Object.keys(catalog).map((n) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
 
 /** One-time move from the old sections (Oversized T-Shirts, Joggers, Hoodies, Shirts) to the four above.
@@ -88,6 +90,8 @@ async function main() {
     }
   }
   await prisma.product.updateMany({ where: { slug: { in: RETIRED }, isActive: true }, data: { isActive: false, isFeatured: false } });
+  await prisma.product.updateMany({ where: { category: { slug: { in: RETIRED_SECTIONS } }, isActive: true }, data: { isActive: false, isFeatured: false } });
+  await prisma.category.updateMany({ where: { slug: { in: RETIRED_SECTIONS } }, data: { isActive: false } });
   console.log('Seed complete');
 }
 
