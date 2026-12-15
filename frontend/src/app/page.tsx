@@ -48,22 +48,24 @@ export default function Home() {
       {/* HERO — full-bleed campaign */}
       <section className="relative -mt-[calc(72px+env(safe-area-inset-top))] h-screen h-[100svh] min-h-[620px] overflow-hidden bg-neutral-900 text-white">
         <img src={imgUrl(site.hero)} alt="DUNK VIBES collection" className="kenburns absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/20 to-black/70" />
-        <div className="relative flex h-full flex-col items-center justify-center px-4 text-center">
+        {/* The photo's printed labels sit mid-frame, so the copy lives bottom-left on its own dark band instead of on top of them. */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-[70%] bg-gradient-to-t from-black/85 via-black/55 to-transparent" />
+        <div className="relative mx-auto flex h-full max-w-7xl flex-col items-start justify-end px-5 pb-24 text-left md:px-6 md:pb-28">
           <p className="animate-fade-up text-[10px] font-light uppercase tracking-[0.5em] text-white/80 [animation-delay:300ms]">Autumn · Winter 2026</p>
-          <h1 className="mt-6 font-display text-6xl leading-[0.95] md:text-8xl lg:text-[9rem]">
+          <h1 className="mt-5 font-display text-6xl leading-[0.95] [text-shadow:0_2px_24px_rgba(0,0,0,0.35)] md:text-8xl lg:text-[8rem]">
             <span className="block overflow-hidden"><span className="line-up [animation-delay:400ms]">The Quiet</span></span>
             <span className="block overflow-hidden"><span className="line-up italic [animation-delay:600ms]">Edit.</span></span>
           </h1>
-          <p className="mt-8 max-w-md animate-fade-up font-light leading-relaxed text-white/80 [animation-delay:900ms]">
+          <p className="mt-6 max-w-md animate-fade-up font-light leading-relaxed text-white/85 [animation-delay:900ms]">
             Considered essentials in heavyweight cotton. Designed to be lived in.
           </p>
-          <div className="mt-10 flex animate-fade-up flex-wrap justify-center gap-3 [animation-delay:1100ms]">
+          <div className="mt-8 flex animate-fade-up flex-wrap gap-3 [animation-delay:1100ms]">
             <Link href="/shop" className="btn bg-white text-black hover:bg-neutral-200">Shop the collection</Link>
             <Link href="/shop?category=t-shirts" className="btn-outline border-white/60">T-shirts</Link>
           </div>
         </div>
-        <div className="absolute bottom-8 left-1/2 flex -translate-x-1/2 animate-fade-in flex-col items-center gap-3 text-[10px] uppercase tracking-[0.4em] text-white/60 [animation-delay:1600ms]">
+        <div className="absolute bottom-8 right-6 hidden animate-fade-in flex-col items-center gap-3 md:flex text-[10px] uppercase tracking-[0.4em] text-white/60 [animation-delay:1600ms]">
           Scroll
           <span className="relative h-12 w-px overflow-hidden bg-white/20"><span className="absolute inset-x-0 top-0 h-1/2 animate-[scrollline_2s_ease-in-out_infinite] bg-white" /></span>
         </div>

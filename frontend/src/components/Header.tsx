@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
-import { BagIcon, CloseIcon, LogoutIcon, MenuIcon, SearchIcon } from './Icons';
+import { BagIcon, CloseIcon, HomeIcon, LogoutIcon, MenuIcon, SearchIcon } from './Icons';
 import UserMenu from './account/UserMenu';
 import SearchPanel from './SearchPanel';
 import { ACCOUNT_NAV, initials } from './account/nav';
@@ -16,7 +16,7 @@ const HERO_TOP = '#111111';
 const FOOTER_BG = '#0a0a0a';
 
 const NAV = [
-  ['Shop All', '/shop'], ['T-Shirts', '/shop?category=t-shirts'], ['Jeans', '/shop?category=jeans'],
+  ['Home', '/'], ['T-Shirts', '/shop?category=t-shirts'], ['Jeans', '/shop?category=jeans'],
   ['Hoodies', '/shop?category=hoodies'], ['Jackets', '/shop?category=jackets'],
 ];
 
@@ -84,6 +84,7 @@ export default function Header() {
             <nav className="hidden gap-7 text-[11px] font-medium uppercase tracking-[0.2em] lg:flex">
               {NAV.map(([l, h]) => {
                 const subs = SUBSECTIONS[slugFromHref(h)];
+                if (h === '/') return <Link key={h} href="/" aria-label="Home" title="Home" className="-my-1 transition hover:opacity-60"><HomeIcon strokeWidth="1.4" /></Link>;
                 if (!subs) return <Link key={h} href={h} className="link-underline">{l}</Link>;
                 return (
                   <div key={h} className="group/nav relative" onMouseLeave={() => setClosedMenu((c) => (c === h ? '' : c))}>
@@ -139,7 +140,7 @@ export default function Header() {
             {NAV.map(([l, h], i) => (
               <div key={h} style={{ transitionDelay: open ? `${i * 50 + 100}ms` : '0ms' }}
                 className={`px-3 py-3 transition-all duration-300 ${open ? 'translate-x-0 opacity-100' : '-translate-x-4 opacity-0'}`}>
-                <Link href={h} className="block font-display text-2xl hover:opacity-70">{l}</Link>
+                <Link href={h} className="flex items-center gap-3 font-display text-2xl hover:opacity-70">{h === '/' && <HomeIcon width="22" height="22" strokeWidth="1.4" />}{l}</Link>
                 {SUBSECTIONS[slugFromHref(h)] && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {SUBSECTIONS[slugFromHref(h)].map((s) => subCount(catalogue, slugFromHref(h), s) ? (

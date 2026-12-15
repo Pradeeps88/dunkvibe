@@ -1,6 +1,7 @@
 const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 export const BagIcon = (p: any) => <svg viewBox="0 0 24 24" width="22" height="22" {...s} {...p}><path d="M6 7h12l1 14H5L6 7z" /><path d="M9 7a3 3 0 0 1 6 0" /></svg>;
 export const UserIcon = (p: any) => <svg viewBox="0 0 24 24" width="22" height="22" {...s} {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>;
+export const HomeIcon = (p: any) => <svg viewBox="0 0 24 24" width="20" height="20" {...s} {...p}><path d="M3 10.5L12 3l9 7.5" /><path d="M5.5 9v11h13V9" /><path d="M10 20v-6h4v6" /></svg>;
 export const MenuIcon = (p: any) => <svg viewBox="0 0 24 24" width="24" height="24" {...s} {...p}><path d="M4 7h16M4 12h16M4 17h10" /></svg>;
 export const CloseIcon = (p: any) => <svg viewBox="0 0 24 24" width="24" height="24" {...s} {...p}><path d="M6 6l12 12M18 6L6 18" /></svg>;
 export const SearchIcon = (p: any) => <svg viewBox="0 0 24 24" width="20" height="20" {...s} {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>;
