@@ -62,8 +62,8 @@ export function CarouselRow({ title, eyebrow, href, item, dark, children }: {
 
 export type Slide = { img: string; eyebrow: string; title: string; text: string; cta: string; href: string; align?: 'left' | 'right' };
 
-/** Full-width promo banner that slides every few seconds; pauses on hover, swipeable, with progress dots. */
-export function BannerSlider({ slides, interval = 5500 }: { slides: Slide[]; interval?: number }) {
+/** Edge-to-edge promo banner that slides every 15 s; pauses on hover, swipeable, with progress dots (no arrow buttons). */
+export function BannerSlider({ slides, interval = 15000 }: { slides: Slide[]; interval?: number }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const touch = useRef<number | null>(null);
@@ -78,16 +78,16 @@ export function BannerSlider({ slides, interval = 5500 }: { slides: Slide[]; int
   useEffect(() => { const im = new Image(); im.decoding = 'async'; im.src = slides[(i + 1) % n].img; }, [i, n, slides]);
 
   return (
-    <section className="mx-auto max-w-7xl px-4 md:px-6" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+    <section className="w-full" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
       onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
       onTouchEnd={(e) => { if (touch.current === null) return; const dx = e.changedTouches[0].clientX - touch.current; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); touch.current = null; }}>
-      <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-neutral-900 sm:aspect-[16/9] lg:aspect-[21/9]">
+      <div className="relative aspect-[4/5] overflow-hidden bg-neutral-900 sm:aspect-[16/9] lg:aspect-[21/9]">
         <div className="flex h-full transition-transform duration-700 ease-[cubic-bezier(.7,0,.2,1)]" style={{ transform: `translateX(-${i * 100}%)` }}>
           {slides.map((s, k) => (
             <div key={s.title} className="relative h-full w-full shrink-0" aria-hidden={k !== i}>
-              <img src={s.img} alt="" loading={k === 0 ? 'eager' : 'lazy'} decoding="async" className={`absolute inset-0 h-full w-full object-cover transition-transform duration-[6000ms] ease-out ${k === i ? 'scale-105' : 'scale-100'}`} />
+              <img src={s.img} alt="" loading={k === 0 ? 'eager' : 'lazy'} decoding="async" className={`absolute inset-0 h-full w-full object-cover transition-transform duration-[15000ms] ease-out ${k === i ? 'scale-105' : 'scale-100'}`} />
               <div className={`absolute inset-0 ${s.align === 'right' ? 'bg-gradient-to-l' : 'bg-gradient-to-r'} from-black/75 via-black/30 to-transparent`} />
-              <div className={`absolute inset-y-0 flex max-w-md flex-col justify-end p-6 text-white sm:justify-center md:p-14 ${s.align === 'right' ? 'right-0 items-end text-right' : 'left-0'}`}>
+              <div className={`absolute inset-y-0 flex max-w-md flex-col justify-end p-6 text-white sm:justify-center md:p-14 lg:max-w-xl lg:p-20 ${s.align === 'right' ? 'right-0 items-end text-right' : 'left-0'}`}>
                 <p className={`text-[10px] font-medium uppercase tracking-[0.4em] text-white/75 transition-all delay-300 duration-700 ${k === i ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'}`}>{s.eyebrow}</p>
                 <h3 className={`mt-3 font-display text-4xl leading-[1.02] transition-all delay-[400ms] duration-700 md:text-6xl ${k === i ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'}`}>{s.title}</h3>
                 <p className={`mt-4 text-sm leading-relaxed text-white/80 transition-all delay-500 duration-700 ${k === i ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'}`}>{s.text}</p>
@@ -98,10 +98,6 @@ export function BannerSlider({ slides, interval = 5500 }: { slides: Slide[]; int
               </div>
             </div>
           ))}
-        </div>
-        <div className="absolute bottom-5 right-5 hidden gap-2 md:flex">
-          <Arrow dir="prev" onClick={() => go(-1)} disabled={false} dark />
-          <Arrow dir="next" onClick={() => go(1)} disabled={false} dark />
         </div>
       </div>
       <div className="mt-4 flex justify-center gap-2">

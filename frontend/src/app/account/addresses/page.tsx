@@ -83,7 +83,7 @@ export default function AddressesPage() {
       {edit && createPortal(
         <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setEdit(null)}>
           <form onSubmit={save} onClick={(e) => e.stopPropagation()}
-            className="max-h-[92vh] w-full max-w-lg space-y-3 overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl">
+            className="max-h-[92vh] supports-[height:100dvh]:max-h-[92dvh] [padding-bottom:max(1.5rem,env(safe-area-inset-bottom))] sm:[padding-bottom:1.5rem] w-full max-w-lg space-y-3 overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-2xl">{edit.id ? 'Edit address' : 'Add new address'}</h2>
               <button type="button" onClick={() => setEdit(null)} aria-label="Close"><CloseIcon /></button>

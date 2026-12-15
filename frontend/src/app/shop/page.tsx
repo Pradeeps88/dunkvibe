@@ -45,7 +45,7 @@ function Shop() {
           {shown && <p className="mt-3 animate-fade-in text-sm text-white/60">{shown.length} {shown.length === 1 ? 'product' : 'products'} · Free shipping above ₹999</p>}
         </div>
       </div>
-      <div className="sticky top-[calc(72px+env(safe-area-inset-top))] z-30 transition-[top] duration-300 ease-out [html[data-header-hidden]_&]:top-[env(safe-area-inset-top)] border-b border-neutral-100 bg-white">
+      <div className="sticky top-[calc(72px+env(safe-area-inset-top))] z-30 border-b border-neutral-100 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:px-6">
           {subs && !q && (
             <div className="no-scrollbar -mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 md:mx-0 md:px-0" aria-label="Sub-sections">

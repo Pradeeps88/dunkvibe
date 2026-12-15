@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Product, imgUrl, inr } from '@/lib/api';
@@ -34,12 +34,21 @@ export default function ProductCard({ p }: { p: Product }) {
   // No photo means the light illustrated placeholder, so default to black sizes.
   const [tone, setTone] = useState<'light' | 'dark'>(p.imageUrl ? 'dark' : 'light');
   useEffect(() => { if (p.imageUrl) sampleTone(imgUrl(p.imageUrl), setTone); }, [p.imageUrl]);
+  // Phones and tablets have no hover: play the clip while the card is mostly on screen instead.
+  const media = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = media.current;
+    if (!el || !window.matchMedia?.('(hover: none)').matches || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setHover(e.intersectionRatio >= 0.6), { threshold: [0, 0.6] });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const router = useRouter();
   const off = Math.round(((p.mrp - p.price) / p.mrp) * 100);
   const stock = p.variants.reduce((s, v) => s + v.stock, 0);
   return (
     <Link href={`/product/${p.slug}`} className="group block">
-      <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+      <div ref={media} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
         className="group/img relative overflow-hidden rounded-2xl bg-neutral-100 ring-1 ring-black/5">
         <ProductImage p={p} playing={hover} className="transition-transform duration-700 ease-out group-hover:scale-110" />
         {off > 0 && <span className="absolute left-3 top-3 rounded-full bg-brand px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">{off}% off</span>}

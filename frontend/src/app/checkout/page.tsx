@@ -263,7 +263,7 @@ function Checkout() {
 
       {picker && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setPicker(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl">
+          <div onClick={(e) => e.stopPropagation()} className="max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] overscroll-contain [padding-bottom:max(1.5rem,env(safe-area-inset-bottom))] sm:[padding-bottom:1.5rem] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-display text-2xl">{picker === 'list' ? 'Select delivery address' : 'Add a new address'}</h2>
               <button onClick={() => setPicker(null)} aria-label="Close"><CloseIcon /></button>

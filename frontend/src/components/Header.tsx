@@ -12,6 +12,8 @@ import { useScrollLock } from '@/hooks/useScrollLock';
 
 // Colour of the top edge of the homepage hero; the clear header fades from it into the photo.
 const HERO_TOP = '#111111';
+// Footer colour (Tailwind neutral-950).
+const FOOTER_BG = '#0a0a0a';
 
 const NAV = [
   ['Shop All', '/shop'], ['T-Shirts', '/shop?category=t-shirts'], ['Jeans', '/shop?category=jeans'],
@@ -34,12 +36,22 @@ export default function Header() {
   const pick = (h: string) => () => { setClosedMenu(h); (document.activeElement as HTMLElement | null)?.blur(); };
 
   // Header stays pinned and visible; only its look changes once the page scrolls.
+  // nearEnd: the dark footer is on screen, so the colour revealed by pulling past the bottom should be dark too.
+  const [nearEnd, setNearEnd] = useState(false);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10);
-    onScroll();
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const y = window.scrollY;
+      setScrolled(y > 10);
+      setNearEnd(y > 0 && y + window.innerHeight > document.documentElement.scrollHeight - 160);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(measure); };
+    measure();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (raf) cancelAnimationFrame(raf); };
+  }, [path]);
   useEffect(() => { setOpen(false); setSearch(false); }, [path]);
   useScrollLock(open || search);
   useEffect(() => {
@@ -48,21 +60,24 @@ export default function Header() {
   }, [cartCount]);
 
   const clear = path === '/' && !scrolled && !search;
-  // iOS Safari paints the status bar / Dynamic Island strip with theme-color (older iOS) or the page's
-  // background (newer iOS). Over the dark hero, match the header's dark top so the strip and the photo
-  // read as one surface; everywhere else keep it white like the solid header.
+  const top = clear ? HERO_TOP : '#ffffff';
+  // Status bar / Dynamic Island strip: theme-color (Safari, Chrome and Samsung Internet on Android) and, on newer iOS,
+  // the page background. Both follow the header: black over the homepage hero, white everywhere else.
+  // The page background also shows when a page is pulled past its top or bottom (iOS rubber-band), so near the
+  // end of the page it switches to the footer's black.
   useEffect(() => {
-    const color = clear ? HERO_TOP : '#ffffff';
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.appendChild(meta); }
-    meta.content = color;
-    document.documentElement.style.backgroundColor = color;
-  }, [clear]);
+    meta.content = top;
+    document.documentElement.style.backgroundColor = nearEnd ? FOOTER_BG : top;
+  }, [top, nearEnd]);
   if (path.startsWith('/admin') && path !== '/admin/login') return null;
 
   return (
     <>
-      <header className={`sticky top-0 z-40 transition-colors duration-500 ${clear ? 'bg-gradient-to-b from-[#111111] via-[#111111]/60 to-transparent text-white' : 'border-b border-neutral-200/70 bg-white/90 text-neutral-900 backdrop-blur-xl'}`}>
+      {/* Solid bar. It reaches up behind the notch (safe-area padding) and a band of the same colour runs a full screen
+          above it (::before), so pulling the page down on iPhone never opens a gap: white normally, black over the hero. */}
+      <header className={`sticky top-0 z-40 pt-[env(safe-area-inset-top)] transition-colors duration-500 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-screen before:transition-colors before:duration-500 before:content-[''] ${clear ? 'bg-gradient-to-b from-[#111111] via-[#111111]/60 to-transparent text-white before:bg-[#111111]' : 'border-b border-neutral-200 bg-white text-neutral-900 before:bg-white'}`}>
         <div className="mx-auto grid h-[72px] max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 md:px-6">
           <div className="flex items-center">
             <button className="lg:hidden" onClick={() => setOpen(true)} aria-label="Menu"><MenuIcon strokeWidth="1.3" /></button>
@@ -112,8 +127,6 @@ export default function Header() {
         </div>
         <SearchPanel open={search} onClose={closeSearch} />
       </header>
-      {/* Status-bar strip: stays solid while the bar above slides away, so nothing shows behind the notch. */}
-
       {/* Mobile drawer */}
       <div aria-hidden={!open} className={`fixed inset-0 z-50 transition-[visibility] duration-300 lg:hidden ${open ? 'visible' : 'pointer-events-none invisible'}`}>
         <div onClick={() => setOpen(false)} className={`absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`} />

@@ -166,7 +166,7 @@ export default function PaymentsPage() {
 
       {f && createPortal(
         <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setF(null)}>
-          <form onSubmit={save} onClick={(e) => e.stopPropagation()} className="max-h-[94vh] w-full max-w-md space-y-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl">
+          <form onSubmit={save} onClick={(e) => e.stopPropagation()} className="max-h-[94vh] supports-[height:100dvh]:max-h-[94dvh] [padding-bottom:max(1.5rem,env(safe-area-inset-bottom))] sm:[padding-bottom:1.5rem] w-full max-w-md space-y-4 overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-2xl">{f.type === 'UPI' ? 'Add UPI ID' : 'Add a card'}</h2>
               <button type="button" onClick={() => setF(null)} aria-label="Close"><CloseIcon /></button>

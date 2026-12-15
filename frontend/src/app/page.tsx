@@ -106,7 +106,7 @@ export default function Home() {
             <div className="absolute inset-x-0 bottom-0 p-5 text-white md:p-6">
               <div className="text-[10px] uppercase tracking-[0.3em] text-white/70">{c._count?.products} styles</div>
               <div className="mt-1 font-display text-2xl md:text-3xl">{c.name}</div>
-              <span className="mt-4 inline-flex translate-y-2 items-center gap-2 rounded-full bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-900 opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">Shop now <ArrowIcon width="14" height="14" /></span>
+              <span className="mt-4 inline-flex translate-y-2 items-center gap-2 rounded-full bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-900 opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">Shop now <ArrowIcon width="14" height="14" /></span>
             </div>
           </Link>
         ))}
@@ -217,7 +217,7 @@ export default function Home() {
               <Reveal key={p.id} delay={i * 70}>
                 <Link href={`/product/${p.slug}`} className="group relative block aspect-square overflow-hidden rounded-2xl bg-neutral-100">
                   <img src={imgUrl(p.imageUrl)} alt={p.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                  <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/70 to-transparent p-3 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                  <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/70 to-transparent p-3 opacity-0 transition-opacity duration-300 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
                     <span className="line-clamp-1 text-xs font-semibold text-white">{p.name}</span>
                   </div>
                 </Link>

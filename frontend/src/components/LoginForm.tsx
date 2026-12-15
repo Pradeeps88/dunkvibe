@@ -29,7 +29,7 @@ export default function LoginForm({ portal }: { portal: Role }) {
   }
 
   return (
-    <div className="mx-auto grid min-h-[calc(100vh-120px)] max-w-6xl items-stretch gap-8 px-4 py-10 md:grid-cols-2 md:gap-12 md:px-6 md:py-14">
+    <div className="mx-auto grid min-h-[calc(100vh-120px)] supports-[height:100svh]:min-h-[calc(100svh-120px)] max-w-6xl items-stretch gap-8 px-4 py-10 md:grid-cols-2 md:gap-12 md:px-6 md:py-14">
       {/* Brand panel */}
       <div className="relative hidden min-h-[560px] overflow-hidden rounded-3xl bg-neutral-900 text-white md:block">
         {portal === 'CUSTOMER'

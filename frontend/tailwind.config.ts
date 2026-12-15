@@ -20,5 +20,7 @@ export default {
       },
     },
   },
+  // hover: styles only on devices with a real pointer, so taps on phones and tablets don't leave cards/buttons stuck mid-hover.
+  future: { hoverOnlyWhenSupported: true },
   plugins: [],
 } satisfies Config;
