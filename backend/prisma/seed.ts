@@ -17,6 +17,7 @@ const catalog: Record<string, [string, number, number, string, string][]> = {
   'Jeans': [
     ['Straight Fit Dark Jeans', 1599, 2799, '#1f2a44', 'Dark indigo denim in a classic straight fit, five-pocket styling.'],
     ['Baggy Cargo Jeans', 1799, 3199, '#8aa9c8', 'Light-wash denim in a loose baggy fit with a wide leg and cargo pockets.'],
+    ['Baggy Light Blue Jeans', 1799, 3199, '#a3b9d6', 'Light-blue wash denim in a loose baggy fit, wide from hip to hem, with five-pocket styling.'],
     ['Bootcut Blue Jeans', 1699, 2999, '#4a6a94', 'Medium-blue stretch denim, fitted through the thigh with a bootcut flare.'],
   ],
   'Hoodies': [
