@@ -22,9 +22,11 @@ const catalog: Record<string, [string, number, number, string, string][]> = {
   'Hoodies': [
     ['Maroon Core Hoodie', 1499, 2799, '#7f1d1d', '320 GSM fleece-lined hoodie with kangaroo pocket.'],
     ['Stone Grey Hoodie', 1499, 2799, '#9ca3af', 'Brushed interior, double-layered hood.'],
+    ['Cream Zip Hoodie', 1599, 2899, '#e8dfd0', 'Soft cream fleece zip-up hoodie with kangaroo pockets and drawstring hood.'],
   ],
   'Jackets': [
     ['Rust Bomber Jacket', 2299, 3999, '#b8643f', 'Lightweight bomber with ribbed collar, cuffs and hem, full zip and sleeve pocket.'],
+    ['Black Leather Hooded Jacket', 3299, 5999, '#151515', 'Hip-length leather jacket with a faux-fur trimmed hood and flap pockets.'],
     ['Black Leather Biker Jacket', 2999, 5499, '#111111', 'Vegan-leather biker jacket with asymmetric zip, notch lapels and zip pockets.'],
   ],
 };

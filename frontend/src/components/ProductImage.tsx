@@ -7,6 +7,8 @@ import { Product, imgUrl } from '@/lib/api';
 const HOVER_VIDEOS = new Set([
   ...['black', 'navy', 'olive', 'maroon'].map((c) => `dv-essential-tee-${c}`),
   'straight-fit-dark-jeans', 'baggy-cargo-jeans', 'bootcut-blue-jeans',
+  'rust-zip-hoodie', 'stone-grey-zip-hoodie', 'cream-zip-hoodie',
+  'petrol-bomber-jacket', 'black-leather-biker-jacket', 'black-leather-hooded-jacket',
 ].map((s) => `/products/${s}.jpg`));
 const videoFor = (u?: string | null) => (u && HOVER_VIDEOS.has(u) ? u.replace(/\.jpg$/, '.mp4') : null);
 /** True when this photo has a hover clip; callers skip their zoom-on-hover so it doesn't fight the clip's own camera move. */

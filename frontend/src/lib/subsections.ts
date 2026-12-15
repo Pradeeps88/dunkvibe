@@ -19,7 +19,7 @@ export const SUBSECTIONS: Record<string, Sub[]> = {
     sub('Bootcut', { words: ['bootcut'] }), sub('Cargo denim', { words: ['cargo'] }),
   ],
   hoodies: [
-    sub('Pullover', { words: ['hoodie', 'pullover'] }), sub('Zip-up', { words: ['zip-up', 'zip up', 'zipper hoodie'] }),
+    sub('Pullover', { words: ['pullover'] }), sub('Zip-up', { words: ['zip-up', 'zip up', 'zip hoodie', 'zipper hoodie'] }),
     sub('Oversized', { fits: ['oversized'] }), sub('Sweatshirts', { words: ['sweatshirt'] }),
   ],
   jackets: [
