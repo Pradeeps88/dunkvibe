@@ -60,6 +60,8 @@ tbody tr:hover > .td { background-color: rgba(250, 248, 245, 0.9); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
 
 @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes scanline { from { top: 2%; } to { top: 98%; } }
+.scanline { animation: scanline 3.2s ease-in-out infinite alternate; }
 @keyframes bannerfill { from { width: 0; } to { width: 100%; } }
 
 @keyframes showcaseShine { 0% { transform: translateX(0) skewX(-20deg); } 35%,100% { transform: translateX(400%) skewX(-20deg); } }

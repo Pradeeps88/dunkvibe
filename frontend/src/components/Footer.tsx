@@ -18,7 +18,7 @@ export default function Footer() {
           <p className="mt-3 max-w-xs">Wear your vibe. Premium everyday streetwear, designed and made in India.</p>
           <div className="mt-6 flex gap-3">{['IG', 'X', 'YT', 'FB'].map((s) => <span key={s} className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-neutral-800 text-[10px] tracking-wider transition hover:border-white hover:text-white">{s}</span>)}</div>
         </div>
-        {col('Shop', [['All products', '/shop'], ['T-Shirts', '/shop?category=t-shirts'], ['Jeans', '/shop?category=jeans']])}
+        {col('Shop', [['All products', '/shop'], ['T-Shirts', '/shop?category=t-shirts'], ['Jeans', '/shop?category=jeans'], ['Find my size', '/fit'], ['Size guide', '/fit#size-guide']])}
         {col('Account', [['Login', '/login'], ['Create account', '/register'], ['My orders', '/account'], ['Cart', '/cart']])}
         {col('Company', [['Admin login', '/admin/login']])}
       </div>

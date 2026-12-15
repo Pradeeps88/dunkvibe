@@ -16,7 +16,7 @@ const HERO_TOP = '#111111';
 const FOOTER_BG = '#0a0a0a';
 
 const NAV = [
-  ['Home', '/'], ['T-Shirts', '/shop?category=t-shirts'], ['Jeans', '/shop?category=jeans'],
+  ['Home', '/'], ['T-Shirts', '/shop?category=t-shirts'], ['Jeans', '/shop?category=jeans'], ['Find my size', '/fit'],
 ];
 
 export default function Header() {

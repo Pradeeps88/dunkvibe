@@ -186,6 +186,24 @@ export default function Home() {
         </div>
       </section>
 
+      {/* FIT SCAN — size advice from the camera */}
+      <section className="mx-auto max-w-7xl px-4 pt-14 md:px-6 md:pt-20">
+        <Reveal>
+          <div className="relative grid items-center gap-8 overflow-hidden rounded-3xl bg-neutral-950 p-8 text-white md:grid-cols-[1.3fr_1fr] md:p-14">
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-[0.35em] text-[#d9b676]">Fit scan</p>
+              <h2 className="mt-4 font-display text-4xl leading-[1.05] md:text-6xl">Your size, before you order.</h2>
+              <p className="mt-5 max-w-md text-sm leading-relaxed text-white/75">Scan yourself with your front or back camera and we&apos;ll suggest the size and cut that suit you. Nothing is uploaded.</p>
+              <Link href="/fit" className="btn mt-8 bg-white text-black hover:bg-neutral-200 hover:text-black">Find my size <ArrowIcon /></Link>
+            </div>
+            <div className="relative mx-auto h-64 md:h-80" aria-hidden>
+              <svg viewBox="0 0 100 220" className="h-full" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"><path d="M50 6c9 0 13 7 13 15s-5 16-13 16-13-8-13-16S41 6 50 6zM43 37v6c-9 3-17 4-20 12L7 108l7 3 17-40 2 34-4 105h16l5-88 5 88h16l-4-105 2-34 17 40 7-3-16-53c-3-8-11-9-20-12v-6" /><g stroke="#d9b676" strokeOpacity="1" strokeDasharray="3 3"><path d="M22 62h56M28 88h44M26 106h48" /></g></svg>
+              <span className="scanline absolute inset-x-[-12%] top-0 h-px bg-[#d9b676] shadow-[0_0_18px_4px_rgba(217,182,118,0.55)]" />
+            </div>
+          </div>
+        </Reveal>
+      </section>
+
       {/* SHOP THE LOOK — lifestyle carousel */}
       <CarouselRow eyebrow="Get the look" title="Shop the look" item="w-[72%] sm:w-[44%] md:w-[31.5%]">
         {LOOKS.map((l) => (

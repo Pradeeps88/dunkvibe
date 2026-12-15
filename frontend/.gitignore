@@ -1,3 +1,4 @@
 node_modules
 .next
 .env.local
+public/vision/vision_wasm_internal.*

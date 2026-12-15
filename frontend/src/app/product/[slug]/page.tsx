@@ -10,6 +10,7 @@ import ProductImage, { hasVideo } from '@/components/ProductImage';
 import ProductCard from '@/components/ProductCard';
 import Reveal from '@/components/Reveal';
 import { taste } from '@/lib/taste';
+import { canAdvise, FitProfile, loadFit, pickFor } from '@/lib/fit';
 import { BagIcon, ReturnIcon, ShieldIcon, TruckIcon } from '@/components/Icons';
 
 export default function ProductPage() {
@@ -27,7 +28,8 @@ export default function ProductPage() {
   const [busy, setBusy] = useState<'' | 'cart' | 'buy'>('');
   const [tab, setTab] = useState(0);
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const [fit, setFit] = useState<FitProfile | null>(null); // this shopper's saved fit scan, if they did one
+  useEffect(() => { setMounted(true); setFit(loadFit()); }, []);
 
   useEffect(() => {
     api<Product>(`/products/${slug}`).then((x) => {
@@ -44,6 +46,8 @@ export default function ProductPage() {
       <div className="space-y-4"><div className="skeleton h-4 w-1/4" /><div className="skeleton h-10 w-3/4" /><div className="skeleton h-8 w-1/3" /><div className="skeleton h-12 w-full" /></div></div>
   );
   const v = p.variants.find((x) => x.size === size);
+  const mine = fit && canAdvise(p) ? pickFor(p, fit) : null;
+  const mineInStock = !!mine?.size && p.variants.some((x) => x.size === mine.size && x.stock > 0);
   const off = Math.round(((p.mrp - p.price) / p.mrp) * 100);
 
   async function add(buyNow = false) {
@@ -97,7 +101,7 @@ export default function ProductPage() {
           <p className="mt-1 text-xs text-neutral-500">Inclusive of all taxes</p>
 
           <div className="mt-8">
-            <div className="mb-3 flex justify-between text-sm"><span className="text-xs font-bold uppercase tracking-[0.2em]">Select size</span><button className="text-neutral-500 underline">Size guide</button></div>
+            <div className="mb-3 flex justify-between text-sm"><span className="text-xs font-bold uppercase tracking-[0.2em]">Select size</span><Link href="/fit#size-guide" className="text-neutral-500 underline">Size guide</Link></div>
             <div className={`flex flex-wrap gap-2 ${shake ? 'animate-[pop_.4s]' : ''}`}>
               {p.variants.map((x) => (
                 <button key={x.id} disabled={x.stock === 0} onClick={() => setSize(x.size)}
@@ -108,6 +112,15 @@ export default function ProductPage() {
             </div>
             <div className="mt-2 h-5 text-sm">{v && (v.stock <= 5 ? <span className="animate-fade-in font-semibold text-brand-accent">🔥 Hurry! Only {v.stock} left</span> : <span className="animate-fade-in text-green-600">✓ In stock</span>)}</div>
           </div>
+
+          {canAdvise(p) && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#f4f1ec] px-5 py-4 text-sm">
+              {mine ? (mine.size ? <span>Your fit scan suggests size <b>{mine.size}</b>{!mineInStock && ', which is out of stock'}.</span> : <span>Your measurements are outside our size range for this style.</span>)
+                : <span>Not sure of your size? Scan yourself with your camera.</span>}
+              {mine && mineInStock && size !== mine.size ? <button type="button" onClick={() => setSize(mine.size!)} className="font-semibold underline underline-offset-4">Choose {mine.size}</button>
+                : <Link href="/fit" className="font-semibold underline underline-offset-4">{mine ? 'Scan again' : 'Find my size'}</Link>}
+            </div>
+          )}
 
           {/* Desktop: buttons inline. Phones get the pinned bar below, rendered at <body> level. */}
           <div className="mt-6 hidden md:block">{actions}</div>
