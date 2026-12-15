@@ -6,7 +6,7 @@ import { Product, imgUrl } from '@/lib/api';
 // Each photo is the clip's first frame, so the switch from photo to clip is invisible.
 const HOVER_VIDEOS = new Set([
   ...['black', 'navy', 'olive', 'maroon'].map((c) => `dv-essential-tee-${c}`),
-  'straight-fit-dark-jeans', 'baggy-cargo-jeans', 'bootcut-blue-jeans',
+  'straight-fit-blue-jeans', 'baggy-cargo-jeans', 'bootcut-blue-jeans',
   'rust-zip-hoodie', 'stone-grey-zip-hoodie', 'cream-zip-hoodie',
   'petrol-bomber-jacket', 'black-leather-biker-jacket', 'black-leather-hooded-jacket',
 ].map((s) => `/products/${s}.jpg`));

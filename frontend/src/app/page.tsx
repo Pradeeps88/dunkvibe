@@ -16,9 +16,9 @@ const SLIDES: Slide[] = [
   { img: '/editorial/banner-new.jpg', eyebrow: 'Just landed', title: 'Fresh drops every week', text: 'New jeans and hoodies are on the rail now.', cta: 'Shop jeans', href: '/shop?category=jeans', align: 'right' },
 ];
 const LOOKS = [
-  { img: '/editorial/look-jacket.jpg', title: 'City layers', sub: 'Leather biker, black tee and cargo denim', href: '/shop?category=jackets' },
-  { img: '/editorial/look-denim.jpg', title: 'Off-duty denim', sub: 'Grey zip hoodie, black tee and bootcut jeans', href: '/shop?category=jeans' },
-  { img: '/editorial/look-layers.jpg', title: 'Smart, relaxed', sub: 'A blue tee and dark straight denim', href: '/shop?category=t-shirts' },
+  { img: '/editorial/look-jacket.jpg', title: 'City layers', sub: 'Leather biker, black tee and straight jeans', href: '/shop?category=jackets' },
+  { img: '/editorial/look-denim.jpg', title: 'Off-duty denim', sub: 'Grey zip hoodie, black tee and straight jeans', href: '/shop?category=jeans' },
+  { img: '/editorial/look-layers.jpg', title: 'Smart, relaxed', sub: 'Black DV tee and straight blue jeans', href: '/shop?category=t-shirts' },
   { img: '/editorial/look-weekend.jpg', title: 'Weekend uniform', sub: 'Rust hoodie, olive tee and cargo denim', href: '/shop?category=hoodies' },
 ];
 
