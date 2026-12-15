@@ -15,8 +15,6 @@ const catalog: Record<string, [string, number, number, string, string][]> = {
     ['Cloud White Oversized Tee', 749, 1399, '#f3f4f6', 'Clean everyday white, pre-shrunk premium cotton.'],
   ],
   'Jeans': [
-    ['Classic Blue Slim Jeans', 1499, 2699, '#8fb3d9', 'Light-wash stretch denim in a slim fit, five-pocket styling.'],
-    ['Patchwork Distressed Jeans', 1699, 2999, '#3b4a63', 'Mid-wash denim with ripped knee and embroidered patches. Relaxed through the leg.'],
     ['Straight Fit Dark Jeans', 1599, 2799, '#1f2a44', 'Dark indigo denim in a classic straight fit, five-pocket styling.'],
     ['Baggy Cargo Jeans', 1799, 3199, '#8aa9c8', 'Light-wash denim in a loose baggy fit with a wide leg and cargo pockets.'],
     ['Bootcut Blue Jeans', 1699, 2999, '#4a6a94', 'Medium-blue stretch denim, fitted through the thigh with a bootcut flare.'],
@@ -30,6 +28,9 @@ const catalog: Record<string, [string, number, number, string, string][]> = {
     ['Black Leather Biker Jacket', 2999, 5499, '#111111', 'Vegan-leather biker jacket with asymmetric zip, notch lapels and zip pockets.'],
   ],
 };
+// Products taken off the store (illustrated mockups replaced by realistic photos). Hidden, not deleted, so past orders
+// keep their products. Runs on every seed: to bring one back, remove it from this list rather than re-enabling it in admin.
+const RETIRED = ['classic-blue-slim-jeans', 'patchwork-distressed-jeans'];
 const ORDER = Object.keys(catalog).map((n) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
 
 /** One-time move from the old sections (Oversized T-Shirts, Joggers, Hoodies, Shirts) to the four above.
@@ -83,6 +84,7 @@ async function main() {
       });
     }
   }
+  await prisma.product.updateMany({ where: { slug: { in: RETIRED }, isActive: true }, data: { isActive: false, isFeatured: false } });
   console.log('Seed complete');
 }
 
