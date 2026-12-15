@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Product, imgUrl } from '@/lib/api';
 
 // Product photos that have a short clip beside them (same name, .mp4), played while the card is hovered.
-const HOVER_VIDEOS = new Set(['black', 'navy', 'olive'].map((c) => `/products/dv-essential-tee-${c}.jpg`));
+// Empty for now: the DV Essential Tee photos were reshot on hangers and the old clips no longer match them.
+const HOVER_VIDEOS = new Set<string>([]);
 const videoFor = (u?: string | null) => (u && HOVER_VIDEOS.has(u) ? u.replace(/\.jpg$/, '.mp4') : null);
 
 // Slow or data-saving connections only fetch a clip once the pointer reaches the card.
