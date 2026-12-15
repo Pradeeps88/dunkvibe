@@ -16,10 +16,10 @@ const SLIDES: Slide[] = [
   { img: '/editorial/banner-new.jpg', eyebrow: 'Just landed', title: 'Fresh drops every week', text: 'New jeans and hoodies are on the rail now.', cta: 'Shop jeans', href: '/shop?category=jeans', align: 'right' },
 ];
 const LOOKS = [
-  { img: '/editorial/look-jacket.jpg', title: 'City layers', sub: 'Biker jacket and light-wash denim', href: '/shop?category=jackets' },
-  { img: '/editorial/look-denim.jpg', title: 'Off-duty denim', sub: 'Patched jeans and a grey hoodie', href: '/shop?category=jeans' },
-  { img: '/editorial/look-layers.jpg', title: 'Smart, relaxed', sub: 'A navy tee does the work', href: '/shop?category=t-shirts' },
-  { img: '/editorial/look-weekend.jpg', title: 'Weekend uniform', sub: 'Hoodie, tee and patched denim', href: '/shop?category=hoodies' },
+  { img: '/editorial/look-jacket.jpg', title: 'City layers', sub: 'Leather biker and light-wash cargo denim', href: '/shop?category=jackets' },
+  { img: '/editorial/look-denim.jpg', title: 'Off-duty denim', sub: 'Grey zip hoodie and bootcut jeans', href: '/shop?category=jeans' },
+  { img: '/editorial/look-layers.jpg', title: 'Smart, relaxed', sub: 'A blue tee and dark straight denim', href: '/shop?category=t-shirts' },
+  { img: '/editorial/look-weekend.jpg', title: 'Weekend uniform', sub: 'Rust hoodie, olive tee and cargo denim', href: '/shop?category=hoodies' },
 ];
 
 export default function Home() {
