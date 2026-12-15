@@ -6,7 +6,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { api, inr, Product } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useToast } from '@/components/Toast';
-import ProductImage from '@/components/ProductImage';
+import ProductImage, { hasVideo } from '@/components/ProductImage';
 import ProductCard from '@/components/ProductCard';
 import Reveal from '@/components/Reveal';
 import { taste } from '@/lib/taste';
@@ -83,7 +83,7 @@ export default function ProductPage() {
       </div>
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-6 md:grid-cols-2 md:gap-14 md:px-6">
         <div className="animate-fade-in md:sticky md:top-28 md:self-start">
-          <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className="group relative overflow-hidden rounded-3xl bg-neutral-100 ring-1 ring-black/5">{off > 0 && <span className="absolute left-4 top-4 z-10 rounded-full bg-brand px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white">{off}% off</span>}<ProductImage p={p} playing={hover} className="transition duration-700 group-hover:scale-105" /></div>
+          <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className="group relative overflow-hidden rounded-3xl bg-neutral-100 ring-1 ring-black/5">{off > 0 && <span className="absolute left-4 top-4 z-10 rounded-full bg-brand px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white">{off}% off</span>}<ProductImage p={p} playing={hover} className={hasVideo(p.imageUrl) ? '' : 'transition duration-700 group-hover:scale-105'} /></div>
         </div>
         <div className="animate-fade-in">
           <p className="eyebrow">{p.category.name}</p>

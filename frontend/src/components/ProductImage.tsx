@@ -3,8 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Product, imgUrl } from '@/lib/api';
 
 // Product photos that have a short clip beside them (same name, .mp4), played while the card is hovered.
-const HOVER_VIDEOS = new Set(['black', 'navy', 'olive', 'maroon'].map((c) => `/products/dv-essential-tee-${c}.jpg`));
+// Each photo is the clip's first frame, so the switch from photo to clip is invisible.
+const HOVER_VIDEOS = new Set([
+  ...['black', 'navy', 'olive', 'maroon'].map((c) => `dv-essential-tee-${c}`),
+  'straight-fit-dark-jeans', 'baggy-cargo-jeans', 'bootcut-blue-jeans',
+].map((s) => `/products/${s}.jpg`));
 const videoFor = (u?: string | null) => (u && HOVER_VIDEOS.has(u) ? u.replace(/\.jpg$/, '.mp4') : null);
+/** True when this photo has a hover clip; callers skip their zoom-on-hover so it doesn't fight the clip's own camera move. */
+export const hasVideo = (u?: string | null) => !!videoFor(u);
 
 // Slow or data-saving connections only fetch a clip once the pointer reaches the card.
 const slowNet = () => {
@@ -12,7 +18,7 @@ const slowNet = () => {
   return !!c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType ?? ''));
 };
 
-// Muted clip over the photo. On good connections it starts downloading when the card scrolls into view, so hover
+// Muted clip over the photo, played once from the start and held on its last frame (no loop jump). On good connections it starts downloading when the card scrolls into view, so hover
 // plays instantly; the photo stays visible until the clip is actually playing (no blank flash on slow networks).
 function HoverVideo({ src, playing }: { src: string; playing: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -29,9 +35,9 @@ function HoverVideo({ src, playing }: { src: string; playing: boolean }) {
     else { v.pause(); setVisible(false); }
   }, [playing]);
   return (
-    <video ref={ref} src={src} muted loop playsInline preload="none" aria-hidden
+    <video ref={ref} src={src} muted playsInline preload="none" aria-hidden
       onPlaying={() => setVisible(true)}
-      className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${playing && visible ? 'opacity-100' : 'opacity-0'}`} />
+      className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ease-out ${playing && visible ? 'opacity-100' : 'opacity-0'}`} />
   );
 }
 

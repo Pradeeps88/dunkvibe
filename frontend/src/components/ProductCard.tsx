@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Product, imgUrl, inr } from '@/lib/api';
-import ProductImage from './ProductImage';
+import ProductImage, { hasVideo } from './ProductImage';
 import { HeartIcon } from './Icons';
 
 // Brightness of the bottom of each product photo, cached per image URL.
@@ -50,7 +50,7 @@ export default function ProductCard({ p }: { p: Product }) {
     <Link href={`/product/${p.slug}`} className="group block">
       <div ref={media} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
         className="group/img relative overflow-hidden rounded-2xl bg-neutral-100 ring-1 ring-black/5">
-        <ProductImage p={p} playing={hover} className="transition-transform duration-700 ease-out group-hover:scale-110" />
+        <ProductImage p={p} playing={hover} className={hasVideo(p.imageUrl) ? '' : 'transition-transform duration-700 ease-out group-hover:scale-110'} />
         {off > 0 && <span className="absolute left-3 top-3 rounded-full bg-brand px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">{off}% off</span>}
         {stock > 0 && stock < 15 && <span className="absolute bottom-14 left-3 rounded-full bg-brand-gold px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-black">Selling fast</span>}
         <button onClick={(e) => { e.preventDefault(); setLiked(!liked); }} aria-label="Wishlist"
