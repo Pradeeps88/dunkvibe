@@ -59,7 +59,6 @@ tbody tr:hover > .td { background-color: rgba(250, 248, 245, 0.9); }
 .no-scrollbar { scrollbar-width: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
 
-@keyframes scrollline { 0% { transform: translateY(-100%); } 100% { transform: translateY(200%); } }
 @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @keyframes bannerfill { from { width: 0; } to { width: 100%; } }
 

@@ -62,47 +62,72 @@ export function CarouselRow({ title, eyebrow, href, item, dark, children }: {
 
 export type Slide = { img: string; eyebrow: string; title: string; text: string; cta: string; href: string; align?: 'left' | 'right' };
 
-/** Edge-to-edge promo banner that slides every 15 s; pauses on hover, swipeable, with progress dots (no arrow buttons). */
-export function BannerSlider({ slides, interval = 15000 }: { slides: Slide[]; interval?: number }) {
-  const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const touch = useRef<number | null>(null);
+const SLIDE_MS = 700;
+
+/**
+ * Edge-to-edge promo banner: slides every 10 s in an endless loop, swipeable, with progress dots (no arrow buttons).
+ * The track holds a copy of the last slide before the first and of the first after the last. Sliding onto a copy and then
+ * swapping to the real slide without animation keeps the movement going one way instead of rewinding.
+ */
+export function BannerSlider({ slides, interval = 10000 }: { slides: Slide[]; interval?: number }) {
   const n = slides.length;
-  const go = useCallback((d: number) => setI((x) => (x + d + n) % n), [n]);
+  const track = n > 1 ? [slides[n - 1], ...slides, slides[0]] : slides;
+  const first = n > 1 ? 1 : 0;
+  const [pos, setPos] = useState(first); // index in `track`
+  const [animate, setAnimate] = useState(true);
+  const [paused, setPaused] = useState(false); // only while a keyboard user is on one of its controls
+  const touch = useRef<number | null>(null);
+  const i = (pos - first + n) % n; // the real slide on screen
+  const onCopy = n > 1 && (pos === 0 || pos === n + 1);
+
+  const go = useCallback((d: 1 | -1) => {
+    if (n < 2) return;
+    setAnimate(true);
+    setPos((x) => (x === 0 || x === n + 1 ? x : x + d)); // ignore input until a copy has been swapped out
+  }, [n]);
   useEffect(() => {
-    if (paused) return;
+    if (paused || n < 2) return;
     const t = setTimeout(() => go(1), interval);
     return () => clearTimeout(t);
-  }, [i, paused, interval, go]);
+  }, [i, paused, interval, go, n]);
+  // Once the slide onto a copy has finished, swap to the real slide it mirrors.
+  useEffect(() => {
+    if (!onCopy) return;
+    const t = setTimeout(() => { setAnimate(false); setPos(pos === 0 ? n : 1); }, SLIDE_MS + 50);
+    return () => clearTimeout(t);
+  }, [onCopy, pos, n]);
   // Fetch the next slide's photo while this one is showing, so slow connections never slide to a blank frame.
   useEffect(() => { const im = new Image(); im.decoding = 'async'; im.src = slides[(i + 1) % n].img; }, [i, n, slides]);
 
   return (
-    <section className="w-full" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+    <section className="w-full" onFocus={(e) => { if (e.target.matches(':focus-visible')) setPaused(true); }} onBlur={() => setPaused(false)}
       onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
       onTouchEnd={(e) => { if (touch.current === null) return; const dx = e.changedTouches[0].clientX - touch.current; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); touch.current = null; }}>
       <div className="relative aspect-[4/5] overflow-hidden bg-neutral-900 sm:aspect-[16/9] lg:aspect-[21/9]">
-        <div className="flex h-full transition-transform duration-700 ease-[cubic-bezier(.7,0,.2,1)]" style={{ transform: `translateX(-${i * 100}%)` }}>
-          {slides.map((s, k) => (
-            <div key={s.title} className="relative h-full w-full shrink-0" aria-hidden={k !== i}>
-              <img src={s.img} alt="" loading={k === 0 ? 'eager' : 'lazy'} decoding="async" className={`absolute inset-0 h-full w-full object-cover transition-transform duration-[15000ms] ease-out ${k === i ? 'scale-105' : 'scale-100'}`} />
+        <div className="flex h-full" style={{ transform: `translateX(-${pos * 100}%)`, transition: animate ? `transform ${SLIDE_MS}ms cubic-bezier(.7,0,.2,1)` : 'none' }}>
+          {track.map((s, t) => {
+            const k = (t - first + n) % n; // copies share their original's state, so the swap is invisible
+            return (
+            <div key={t} className="relative h-full w-full shrink-0" aria-hidden={t !== pos}>
+              <img src={s.img} alt="" loading={t === first ? 'eager' : 'lazy'} decoding="async" className={`absolute inset-0 h-full w-full object-cover transition-transform duration-[10000ms] ease-out ${k === i ? 'scale-105' : 'scale-100'}`} />
               <div className={`absolute inset-0 ${s.align === 'right' ? 'bg-gradient-to-l' : 'bg-gradient-to-r'} from-black/75 via-black/30 to-transparent`} />
               <div className={`absolute inset-y-0 flex max-w-md flex-col justify-end p-6 text-white sm:justify-center md:p-14 lg:max-w-xl lg:p-20 ${s.align === 'right' ? 'right-0 items-end text-right' : 'left-0'}`}>
                 <p className={`text-[10px] font-medium uppercase tracking-[0.4em] text-white/75 transition-all delay-300 duration-700 ${k === i ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'}`}>{s.eyebrow}</p>
                 <h3 className={`mt-3 font-display text-4xl leading-[1.02] transition-all delay-[400ms] duration-700 md:text-6xl ${k === i ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'}`}>{s.title}</h3>
                 <p className={`mt-4 text-sm leading-relaxed text-white/80 transition-all delay-500 duration-700 ${k === i ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'}`}>{s.text}</p>
-                <Link href={s.href} tabIndex={k === i ? 0 : -1}
+                <Link href={s.href} tabIndex={t === pos ? 0 : -1}
                   className={`mt-7 inline-flex w-fit items-center gap-2 rounded-full bg-white px-6 py-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-900 transition-all delay-[600ms] duration-700 hover:bg-brand-accent hover:text-white ${k === i ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'}`}>
                   {s.cta} →
                 </Link>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
       <div className="mt-4 flex justify-center gap-2">
         {slides.map((s, k) => (
-          <button key={s.title} type="button" onClick={() => setI(k)} aria-label={`Show ${s.title}`}
+          <button key={s.title} type="button" onClick={() => { setAnimate(true); setPos(k + first); }} aria-label={`Show ${s.title}`}
             className={`relative h-1.5 overflow-hidden rounded-full bg-neutral-300 transition-all duration-500 ${k === i ? 'w-10' : 'w-4 hover:bg-neutral-400'}`}>
             {k === i && <span key={`${i}-${paused}`} className="absolute inset-y-0 left-0 bg-neutral-900" style={{ animation: paused ? 'none' : `bannerfill ${interval}ms linear forwards`, width: paused ? '100%' : undefined }} />}
           </button>

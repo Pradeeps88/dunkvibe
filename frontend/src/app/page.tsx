@@ -17,7 +17,7 @@ const SLIDES: Slide[] = [
 ];
 const LOOKS = [
   { img: '/editorial/look-jacket.jpg', title: 'City layers', sub: 'Leather biker, black tee and straight jeans', href: '/shop?category=jackets' },
-  { img: '/editorial/look-denim.jpg', title: 'Off-duty denim', sub: 'Grey zip hoodie, black tee and straight jeans', href: '/shop?category=jeans' },
+  { img: '/editorial/look-denim.jpg', title: 'Off-duty denim', sub: 'Grey zip hoodie, black tee and baggy light jeans', href: '/shop?category=jeans' },
   { img: '/editorial/look-layers.jpg', title: 'Smart, relaxed', sub: 'Black DV tee and straight blue jeans', href: '/shop?category=t-shirts' },
   { img: '/editorial/look-weekend.jpg', title: 'Weekend uniform', sub: 'Rust hoodie, olive tee and cargo denim', href: '/shop?category=hoodies' },
 ];
@@ -64,10 +64,6 @@ export default function Home() {
             <Link href="/shop" className="btn bg-white text-black hover:bg-neutral-200">Shop the collection</Link>
             <Link href="/shop?category=t-shirts" className="btn-outline border-white/60">T-shirts</Link>
           </div>
-        </div>
-        <div className="absolute bottom-8 right-6 hidden animate-fade-in flex-col items-center gap-3 md:flex text-[10px] uppercase tracking-[0.4em] text-white/60 [animation-delay:1600ms]">
-          Scroll
-          <span className="relative h-12 w-px overflow-hidden bg-white/20"><span className="absolute inset-x-0 top-0 h-1/2 animate-[scrollline_2s_ease-in-out_infinite] bg-white" /></span>
         </div>
       </section>
 
