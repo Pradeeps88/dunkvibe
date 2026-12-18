@@ -206,20 +206,30 @@ export function fitFace(d: BodyData, sex: Sex, body: Float32Array, scale: number
   T.forEach((i, j) => { fp.set([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], j * 3); alpha[j] = edge.has(i) ? 0 : ring1.has(i) ? 0.6 : 1; });
 
   // Hair: the scalp above a hairline that runs from the top of the forehead, over the ears, to the nape.
-  let hair: { positions: Float32Array; faces: Uint16Array } | null = null;
-  if (f.hair) {
-    let cx = 0, cz = 0, m = 0; for (let i = 0; i < n; i++) if (head[i] > 128 && Math.abs(body[i * 3 + 1] - eyeM[1]) < 3) { cx += body[i * 3]; cz += body[i * 3 + 2]; m++; }
-    cx /= m || 1; cz /= m || 1;
-    const brow = pos[FOREHEAD * 3 + 1] - 0.3, ear = eyeM[1] + 1.2, nape = chin[1] + 0.5;
-    const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const line = (th: number) => { const a = Math.abs(th); return a < 0.7 ? brow : a < 1.5 ? brow + (ear - brow) * sm(0.7, 1.5, a) : ear + (nape - ear) * sm(1.5, 2.4, a); };
-    const on = new Uint8Array(n), nrm = normals(body, faces), out = Float32Array.from(body);
-    for (let i = 0; i < n; i++) if (head[i] > 128) {
-      const th = Math.atan2(body[i * 3] - cx, body[i * 3 + 2] - cz);
-      if (body[i * 3 + 1] > line(th)) { on[i] = 1; const lift = 0.35 + 1.1 * sm(eyeM[1], top[1], body[i * 3 + 1]); for (let c = 0; c < 3; c++) out[i * 3 + c] = body[i * 3 + c] + nrm[i * 3 + c] * lift; }
-    }
-    const hf: number[] = []; for (let t = 0; t < faces.length; t += 3) if (on[faces[t]] && on[faces[t + 1]] && on[faces[t + 2]]) hf.push(faces[t], faces[t + 1], faces[t + 2]);
-    hair = { positions: out, faces: Uint16Array.from(hf) };
-  }
+  const hair = f.hair ? scalpHair(d, body, eyeM, top, chin, pos[FOREHEAD * 3 + 1] - 0.3) : null;
   return { positions: fp, points: pos, uv, alpha, hair };
+}
+
+/**
+ * Short hair: the scalp above a hairline (brow at the front, over the ears, down to the nape), lifted off the head,
+ * fuller on top. Returns the lifted copy of the body's points and the faces that make up the hair.
+ */
+export function scalpHair(d: BodyData, body: Float32Array, eyeM: number[], top: number[], chin: number[], brow: number, volume = 1) {
+  const n = body.length / 3, head = d.get('head') as Uint8Array, faces = d.get('faces') as Uint16Array;
+  let cx = 0, cz = 0, m = 0; for (let i = 0; i < n; i++) if (head[i] > 128 && Math.abs(body[i * 3 + 1] - eyeM[1]) < 3) { cx += body[i * 3]; cz += body[i * 3 + 2]; m++; }
+  cx /= m || 1; cz /= m || 1;
+  const ear = eyeM[1] + 1.6, nape = Math.max(chin[1] + 0.5, eyeM[1] - 5.5); // a short men's cut: clear of the ears, tapered at the nape
+  const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const line = (th: number) => { const a = Math.abs(th); return a < 0.7 ? brow : a < 1.5 ? brow + (ear - brow) * sm(0.7, 1.5, a) : ear + (nape - ear) * sm(1.5, 2.4, a); };
+  // every scalp point gets a weight that rises from 0 just below the hairline, so the hair's edge tucks into the skin
+  // as a smooth line instead of stepping triangle by triangle
+  const wt = new Float32Array(n), nrm = normals(body, faces), out = Float32Array.from(body);
+  for (let i = 0; i < n; i++) if (head[i] > 128) {
+    const th = Math.atan2(body[i * 3] - cx, body[i * 3 + 2] - cz), l = line(th);
+    wt[i] = sm(l - 0.6, l + 1.4, body[i * 3 + 1]);
+    const lift = -0.08 + wt[i] * (0.3 + (0.3 + 1.0 * sm(eyeM[1], top[1], body[i * 3 + 1])) * volume);
+    for (let c = 0; c < 3; c++) out[i * 3 + c] = body[i * 3 + c] + nrm[i * 3 + c] * lift;
+  }
+  const hf: number[] = []; for (let t = 0; t < faces.length; t += 3) if (wt[faces[t]] + wt[faces[t + 1]] + wt[faces[t + 2]] > 0) hf.push(faces[t], faces[t + 1], faces[t + 2]);
+  return { positions: out, faces: Uint16Array.from(hf), centre: [cx, cz] as [number, number] };
 }

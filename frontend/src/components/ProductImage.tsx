@@ -26,7 +26,7 @@ function HoverVideo({ src, playing }: { src: string; playing: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
-    const v = ref.current; if (!v || slowNet()) return;
+    const v = ref.current; if (!v || slowNet() || typeof IntersectionObserver === 'undefined') return;
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { v.preload = 'auto'; v.load(); io.disconnect(); } }, { rootMargin: '200px' });
     io.observe(v);
     return () => io.disconnect();

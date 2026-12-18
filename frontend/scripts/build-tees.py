@@ -56,6 +56,7 @@ for c in ['black', 'navy', 'olive', 'maroon']:
         return cv2.inpaint(np.clip(img, 0, 255).astype(np.uint8), mk, 9, cv2.INPAINT_TELEA).astype(np.float32)
     back = im.copy()
     for s in chest: back = clean(back, s[0], s[1])
+    front = back.copy()  # the print comes off the photo: the 3D view prints the brand mark crisp on top
     # the neck label sits inside the back collar: clear the collar's middle on the back copy
     cxm = int((t0[0] + t0[1]) / 2); y1 = top + int((arm - top) * 0.24)
     mk = np.zeros((h, w), np.float32); mk[top - 4:y1, cxm - 70:cxm + 70] = 1; mk = cv2.GaussianBlur(mk, (0, 0), 6)[..., None]
@@ -65,7 +66,7 @@ for c in ['black', 'navy', 'olive', 'maroon']:
         _, (iy, ix) = nd.distance_transform_edt(~er, return_indices=True)
         o = img[iy, ix]; return np.where(er[..., None], img, cv2.GaussianBlur(o, (0, 0), 4))
     X0, X1, Y0, Y1 = max(0, int(np.flatnonzero(m.any(0))[0]) - 6), min(w, int(np.flatnonzero(m.any(0))[-1]) + 7), max(0, top - 6), min(h, hem + 7)
-    cv2.imwrite(f'{out}/tee-{c}.jpg', solid(im)[Y0:Y1, X0:X1], [cv2.IMWRITE_JPEG_QUALITY, 90])
+    cv2.imwrite(f'{out}/tee-{c}.jpg', solid(front)[Y0:Y1, X0:X1], [cv2.IMWRITE_JPEG_QUALITY, 90])
     cv2.imwrite(f'{out}/tee-{c}-back.jpg', solid(back)[Y0:Y1, X0:X1], [cv2.IMWRITE_JPEG_QUALITY, 90])
     # side: a plain patch from the lower body, large shading flattened
     cy, cx = int(arm + (hem - arm) * 0.55), int((t0[0] + t0[1]) / 2)
@@ -73,6 +74,6 @@ for c in ['black', 'navy', 'olive', 'maroon']:
     cv2.imwrite(f'{out}/tee-{c}-side.jpg', np.clip(p, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 90])
     printC = [(pr[1].start + pr[1].stop) / 2, (pr[0].start + pr[0].stop) / 2] if pr else None
     meta[c] = {'x0': X0, 'y0': Y0, 'w': X1 - X0, 'h': Y1 - Y0, 'tee': {'top': top, 'arm': arm, 'sleeveTop': stop, 'sleeveHem': shem, 'hem': hem},
-               'print': printC, 'inside': [float(v) for v in np.median(im[er], 0)[::-1] * 0.55], 'rows': rows}
+               'print': printC, 'printSize': [pr[1].stop - pr[1].start - 8, pr[0].stop - pr[0].start - 8] if pr else None, 'inside': [float(v) for v in np.median(im[er], 0)[::-1] * 0.55], 'rows': rows}
     print(c, top, arm, shem, hem, 'print', printC, 'marks', len(marks))
 json.dump(meta, open(f'{out}/tees.json', 'w'), separators=(',', ':'))
