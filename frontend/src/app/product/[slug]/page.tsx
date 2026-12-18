@@ -35,7 +35,9 @@ export default function ProductPage() {
     api<Product>(`/products/${slug}`).then((x) => {
       setP(x);
       taste.view(x);
-      if (preSize && x.variants.some((v) => v.size === preSize && v.stock > 0)) setSize(preSize);
+      const scan = loadFit(), mine = scan && canAdvise(x) ? pickFor(x, scan).size : null;
+      const want = [preSize, mine].find((s) => s && x.variants.some((v) => v.size === s && v.stock > 0));
+      if (want) setSize(want); // the size they chose, or else the one their fit scan suggests
       api(`/products?category=${x.category.slug}&limit=5`).then((r) => setRelated(r.items.filter((i: Product) => i.id !== x.id).slice(0, 4)));
     }).catch((e) => setErr(e.message));
   }, [slug, preSize]);

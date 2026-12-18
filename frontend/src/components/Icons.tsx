@@ -4,6 +4,8 @@ export const UserIcon = (p: any) => <svg viewBox="0 0 24 24" width="22" height="
 export const HomeIcon = (p: any) => <svg viewBox="0 0 24 24" width="20" height="20" {...s} {...p}><path d="M3 10.5L12 3l9 7.5" /><path d="M5.5 9v11h13V9" /><path d="M10 20v-6h4v6" /></svg>;
 export const MenuIcon = (p: any) => <svg viewBox="0 0 24 24" width="24" height="24" {...s} {...p}><path d="M4 7h16M4 12h16M4 17h10" /></svg>;
 export const CloseIcon = (p: any) => <svg viewBox="0 0 24 24" width="24" height="24" {...s} {...p}><path d="M6 6l12 12M18 6L6 18" /></svg>;
+/** A figure inside viewfinder corners: the fit scan. */
+export const ScanIcon = (p: any) => <svg viewBox="0 0 24 24" width="20" height="20" {...s} {...p}><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" /><circle cx="12" cy="8" r="2" /><path d="M8.5 17.5v-2a3.5 3.5 0 0 1 7 0v2" /></svg>;
 export const SearchIcon = (p: any) => <svg viewBox="0 0 24 24" width="20" height="20" {...s} {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>;
 export const HeartIcon = (p: any) => <svg viewBox="0 0 24 24" width="18" height="18" {...s} {...p}><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" /></svg>;
 export const ArrowIcon = (p: any) => <svg viewBox="0 0 24 24" width="18" height="18" {...s} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></svg>;

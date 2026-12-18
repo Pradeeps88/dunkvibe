@@ -1,0 +1,199 @@
+// The 3D figure for the try-on: a mannequin shaped to the shopper's height and measurements, and garments built around
+// it for a chosen size. Body data is made by scripts/build-body3d.py from the MakeHuman base mesh (CC0).
+import { JEANS_CHART, Size, TEE_CHART } from './fit';
+
+type ArrayInfo = { offset: number; type: string; scale?: number; count: number };
+type Manifest = {
+  vertices: number;
+  arrays: Record<string, ArrayInfo>;
+  fits: Record<'male' | 'female', { controls: string[]; coef: number[][] }>;
+  spots: { teeLogo: number; jeansLogo: number };
+  heights: { chest: number[]; waist: number; hip: number[]; crotch: number; knee: number; ankle: number };
+};
+export type BodyData = { m: Manifest; get: (name: string) => Float32Array | Uint16Array | Uint8Array };
+export type Sex = 'male' | 'female';
+
+let loading: Promise<BodyData> | null = null;
+export function loadBody(): Promise<BodyData> {
+  loading ??= (async () => {
+    const [m, buf] = await Promise.all([fetch('/fit3d/body.json').then((r) => r.json()), fetch('/fit3d/body.bin').then((r) => r.arrayBuffer())]);
+    const get = (name: string) => {
+      const a = (m as Manifest).arrays[name];
+      if (a.type === 'uint16') return new Uint16Array(buf, a.offset, a.count);
+      if (a.type === 'uint8') return new Uint8Array(buf, a.offset, a.count);
+      const raw = a.type === 'i16' ? new Int16Array(buf, a.offset, a.count) : new Int8Array(buf, a.offset, a.count);
+      const out = new Float32Array(a.count); for (let i = 0; i < a.count; i++) out[i] = raw[i] * a.scale!;
+      return out;
+    };
+    return { m, get };
+  })().catch((e) => { loading = null; throw e; });
+  return loading;
+}
+
+// ---- shaping the figure -------------------------------------------------------------------------------------------
+export type Controls = number[]; // weight (-1 thin .. 1 heavy), muscle, bust, waist, hips, belly
+const LIMITS: [number, number][] = [[-1.4, 2], [0, 1.2], [-1.6, 1.8], [-1.6, 1.8], [-1.6, 1.8], [0, 1.5]];
+
+function predict(coef: number[][], c: Controls) {
+  const f = [1, ...c]; for (let i = 0; i < 6; i++) for (let j = i; j < 6; j++) f.push(c[i] * c[j]);
+  return coef.map((row) => row.reduce((s, x, k) => s + x * f[k], 0)); // height, chest, waist, hip
+}
+
+/** Shape controls that give this height's chest, waist and hip, and the overall scale to reach the height. */
+export function fitControls(d: BodyData, sex: Sex, t: { height: number; chest: number; waist: number; hip: number }) {
+  const coef = d.m.fits[sex].coef;
+  const cost = (c: Controls) => {
+    const [h, ch, wa, hi] = predict(coef, c), s = t.height / h;
+    return ((s * ch - t.chest) / t.chest) ** 2 + ((s * wa - t.waist) / t.waist) ** 2 + ((s * hi - t.hip) / t.hip) ** 2 + 0.0004 * c.reduce((a, x) => a + x * x, 0);
+  };
+  let c: Controls = [0, 0.3, 0, 0, 0, 0], best = cost(c), step = 0.5;
+  // Pattern search: small and dependable for six controls.
+  while (step > 0.004) {
+    let moved = false;
+    for (let i = 0; i < 6; i++) for (const dir of [1, -1]) {
+      const n = [...c]; n[i] = Math.min(LIMITS[i][1], Math.max(LIMITS[i][0], n[i] + dir * step));
+      const v = cost(n); if (v < best) { best = v; c = n; moved = true; }
+    }
+    if (!moved) step /= 2;
+  }
+  const [h] = predict(coef, c);
+  return { controls: c, scale: t.height / h };
+}
+
+/** Vertex positions in cm, feet on the floor, figure centred. */
+export function shapeBody(d: BodyData, sex: Sex, c: Controls, scale: number): Float32Array {
+  const p = Float32Array.from(d.get(`${sex}.base`) as Float32Array);
+  const add = (name: string, k: number) => { if (!k) return; const v = d.get(`${sex}.${name}`) as Float32Array; for (let i = 0; i < p.length; i++) p[i] += v[i] * k; };
+  add(c[0] > 0 ? 'weightUp' : 'weightDown', Math.abs(c[0])); add('muscle', c[1]); add('bust', c[2]); add('waist', c[3]); add('hips', c[4]); add('belly', c[5]);
+  let minY = Infinity, cx = 0, cz = 0; const n = p.length / 3;
+  for (let i = 0; i < n; i++) { minY = Math.min(minY, p[i * 3 + 1]); cx += p[i * 3]; cz += p[i * 3 + 2]; }
+  cx /= n; cz /= n;
+  for (let i = 0; i < n; i++) { p[i * 3] = (p[i * 3] - cx) * scale; p[i * 3 + 1] = (p[i * 3 + 1] - minY) * scale; p[i * 3 + 2] = (p[i * 3 + 2] - cz) * scale; }
+  return p;
+}
+
+// ---- garments ------------------------------------------------------------------------------------------------------
+export type GarmentKind = 'tee' | 'straight' | 'baggy';
+/** Garment girths for each size (cm). Body ranges come from the size chart; the ease on top is the cut's. */
+export function garmentGirths(kind: GarmentKind, size: Size) {
+  if (kind === 'tee') return { chest: TEE_CHART[size].chest[1] + 10 };
+  const j = JEANS_CHART[size];
+  return { waist: j.waist[1] + 2, hip: j.hip[1] + (kind === 'baggy' ? 14 : 5) };
+}
+
+export type FitNote = { part: string; ease: number; feel: 'tight' | 'close' | 'just right' | 'relaxed' | 'loose' };
+const feelOf = (ease: number, [close, right, relaxed, loose]: number[]): FitNote['feel'] =>
+  ease < close ? 'tight' : ease < right ? 'close' : ease < relaxed ? 'just right' : ease < loose ? 'relaxed' : 'loose';
+
+/**
+ * Builds the garment around the body: each covered vertex is pushed outwards from the centre line of its part.
+ * A tee hangs straight down from the chest; straight jeans fall straight from the knee; baggy jeans fall wide from the
+ * thigh. Returns positions for every vertex (only the garment's faces use them) and a 0-1 tightness per vertex.
+ */
+export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, size: Size, girth: { chest: number; waist: number; hip: number }) {
+  const tee = kind === 'tee', group = d.get(tee ? 'tee.group' : 'jeans.group') as Uint8Array;
+  const n = body.length / 3, out = Float32Array.from(body), tight = new Float32Array(n);
+  let H = 0; for (let i = 0; i < n; i++) H = Math.max(H, body[i * 3 + 1]);
+  const g = garmentGirths(kind, size), hts = d.m.heights;
+  const notes: FitNote[] = [];
+  let ease: Record<number, number>;
+  if (tee) {
+    const e = g.chest! - girth.chest; notes.push({ part: 'Chest', ease: e, feel: feelOf(e, [2, 6, 14, 22]) });
+    ease = { 1: Math.max(0.25, e / (2 * Math.PI)), 2: 1.2, 3: 1.2 };
+  } else {
+    const ew = g.waist! - girth.waist, eh = g.hip! - girth.hip;
+    notes.push({ part: 'Waist', ease: ew, feel: feelOf(ew, [0, 2, 5, 8]) }, { part: 'Hips', ease: eh, feel: feelOf(eh, [1, 4, kind === 'baggy' ? 22 : 10, kind === 'baggy' ? 30 : 16]) });
+    const seat = Math.max(0.25, eh / (2 * Math.PI));
+    ease = { 4: seat, 5: kind === 'baggy' ? 3.5 : 1.6, 6: kind === 'baggy' ? 3.5 : 1.6 };
+    if (ew < 0) notes[0].feel = 'tight';
+  }
+  // Slices along the body: centre and outer radius by direction, per part, smoothed so the cloth doesn't follow every bump.
+  const SL = 2, AZ = 32, parts = tee ? [1] : [4, 5, 6];
+  const smax = (x: number, y: number, k = 1.2) => (x + y + Math.sqrt((x - y) ** 2 + k * k)) / 2; // a max without a crease
+  for (const part of parts) {
+    const idx: number[] = []; for (let i = 0; i < n; i++) if (group[i] === part) idx.push(i);
+    if (!idx.length) continue;
+    const S = Math.floor(H / SL) + 2, fy = (y: number) => y / SL;
+    const cx = new Float32Array(S), cz = new Float32Array(S), cn = new Float32Array(S);
+    for (const i of idx) { const s = Math.min(S - 1, Math.floor(fy(body[i * 3 + 1]))); cx[s] += body[i * 3]; cz[s] += body[i * 3 + 2]; cn[s]++; }
+    let first = -1, last = -1;
+    for (let s = 0; s < S; s++) if (cn[s]) { cx[s] /= cn[s]; cz[s] /= cn[s]; if (first < 0) first = s; last = s; }
+    for (let s = 0; s < S; s++) if (!cn[s]) { const t = s < first ? first : s > last ? last : s - 1; cx[s] = cx[t]; cz[s] = cz[t]; }
+    // centre line smoothed along the body
+    const sm = (a: Float32Array) => { const o = Float32Array.from(a); for (let s = 1; s < S - 1; s++) o[s] = (a[s - 1] + 2 * a[s] + a[s + 1]) / 4; return o; };
+    const CX = sm(sm(cx)), CZ = sm(sm(cz));
+    const centre = (y: number) => { const f = Math.min(S - 1.001, Math.max(0, fy(y) - 0.5)), s = Math.floor(f), t = f - s; return [CX[s] * (1 - t) + CX[s + 1] * t, CZ[s] * (1 - t) + CZ[s + 1] * t]; };
+    const polar = (i: number) => { const [x0, z0] = centre(body[i * 3 + 1]), dx = body[i * 3] - x0, dz = body[i * 3 + 2] - z0; return { x0, z0, r: Math.hypot(dx, dz) || 0.001, a: ((Math.atan2(dz, dx) + Math.PI) / (2 * Math.PI)) * AZ }; };
+    const R = new Float32Array(S * AZ);
+    for (const i of idx) { const q = polar(i), s = Math.min(S - 1, Math.floor(fy(body[i * 3 + 1]))), k = Math.floor(q.a) % AZ; R[s * AZ + k] = Math.max(R[s * AZ + k], q.r); }
+    // fill gaps and smooth round and along
+    for (let s = 0; s < S; s++) for (let k = 0; k < AZ; k++) if (!R[s * AZ + k]) R[s * AZ + k] = Math.max(R[s * AZ + (k + 1) % AZ], R[s * AZ + (k + AZ - 1) % AZ]);
+    for (let pass = 0; pass < 3; pass++) {
+      const o = Float32Array.from(R);
+      for (let s = 0; s < S; s++) for (let k = 0; k < AZ; k++) {
+        const at = (ss: number, kk: number) => o[Math.min(S - 1, Math.max(0, ss)) * AZ + ((kk + AZ) % AZ)] || o[s * AZ + k];
+        R[s * AZ + k] = Math.max(o[s * AZ + k] * 0.85, (2 * at(s, k) + at(s, k - 1) + at(s, k + 1) + at(s - 1, k) + at(s + 1, k)) / 6);
+      }
+    }
+    const e = ease[part];
+    // Drape: below a level the cloth keeps the widest radius above it instead of following the body in.
+    const from = part === 1 ? Math.floor(fy(H * hts.chest[1])) : part === 4 ? -1 : Math.floor(fy(H * (kind === 'baggy' ? hts.crotch - 0.03 : hts.knee)));
+    const keep = part === 1 ? 0.975 : kind === 'baggy' ? 0.92 : 0.97;
+    const fall = new Float32Array(S * AZ);
+    let wide = 0;
+    if (kind === 'baggy' && part >= 5) for (let s = Math.floor(fy(H * (hts.crotch - 0.08))); s <= from; s++) for (let k = 0; k < AZ; k++) wide = Math.max(wide, R[s * AZ + k]);
+    for (let k = 0; k < AZ; k++) {
+      let top = 0;
+      for (let s = Math.min(S - 1, from); s >= 0; s--) { top = Math.max(top, R[s * AZ + k]); fall[s * AZ + k] = Math.max(top, wide * 0.9) * keep; }
+    }
+    const look = (arr: Float32Array, y: number, a: number) => { // bilinear in height and direction
+      const f = Math.min(S - 1.001, Math.max(0, fy(y) - 0.5)), s = Math.floor(f), t = f - s, k = Math.floor(a) % AZ, u = a - Math.floor(a), k2 = (k + 1) % AZ;
+      return (arr[s * AZ + k] * (1 - u) + arr[s * AZ + k2] * u) * (1 - t) + (arr[(s + 1) * AZ + k] * (1 - u) + arr[(s + 1) * AZ + k2] * u) * t;
+    };
+    for (const i of idx) {
+      const q = polar(i), y = body[i * 3 + 1];
+      let target = q.r + e;
+      if (from >= 0 && fy(y) <= from + 1) target = smax(target, look(fall, y, q.a) + e);
+      const k = target / q.r;
+      out[i * 3] = q.x0 + (body[i * 3] - q.x0) * k; out[i * 3 + 2] = q.z0 + (body[i * 3 + 2] - q.z0) * k;
+    }
+  }
+  // sleeves (tee): an even layer over the upper arm, along the surface normal
+  if (tee) {
+    const faces = d.get('faces') as Uint16Array, nrm = normals(body, faces);
+    for (let i = 0; i < n; i++) if (group[i] === 2 || group[i] === 3) for (let k = 0; k < 3; k++) out[i * 3 + k] = body[i * 3 + k] + nrm[i * 3 + k] * ease[2];
+  }
+  // Smooth the offset from the body over the garment surface, so the cloth reads as one soft layer.
+  {
+    const gf = d.get(tee ? 'tee.faces' : 'jeans.faces') as Uint16Array, nb: number[][] = [];
+    for (let t = 0; t < gf.length; t += 3) for (let a = 0; a < 3; a++) { const i = gf[t + a], j = gf[t + ((a + 1) % 3)]; (nb[i] ??= []).push(j); (nb[j] ??= []).push(i); }
+    let disp = new Float32Array(out.length); for (let i = 0; i < out.length; i++) disp[i] = out[i] - body[i];
+    for (let it = 0; it < 10; it++) {
+      const nd = Float32Array.from(disp);
+      nb.forEach((list, i) => { if (!list) return; for (let k = 0; k < 3; k++) { let sum = 0; for (const j of list) sum += disp[j * 3 + k]; nd[i * 3 + k] = 0.5 * disp[i * 3 + k] + 0.5 * (sum / list.length); } });
+      // never let smoothing pull cloth inside the body
+      nb.forEach((list, i) => { if (!list) return; const before = Math.hypot(disp[i * 3], disp[i * 3 + 2]), after = Math.hypot(nd[i * 3], nd[i * 3 + 2]); if (after < 0.25 && before >= 0.25) { const f = 0.25 / (after || 1); nd[i * 3] *= f; nd[i * 3 + 2] *= f; } });
+      disp = nd;
+    }
+    nb.forEach((list, i) => { if (list) for (let k = 0; k < 3; k++) out[i * 3 + k] = body[i * 3 + k] + disp[i * 3 + k]; });
+  }
+  // which fit note each vertex shows on the fit map: jeans waistband rows use the waist note, the rest the hip note
+  const note = new Uint8Array(n);
+  if (!tee) for (let i = 0; i < n; i++) if (group[i] && body[i * 3 + 1] < H * 0.55) note[i] = 1;
+  return { positions: out, faces: d.get(tee ? 'tee.faces' : 'jeans.faces') as Uint16Array, notes, note };
+}
+
+export function normals(p: Float32Array, f: Uint16Array) {
+  const n = new Float32Array(p.length);
+  for (let t = 0; t < f.length; t += 3) {
+    const a = f[t] * 3, b = f[t + 1] * 3, c = f[t + 2] * 3;
+    const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    for (const i of [a, b, c]) { n[i] += x; n[i + 1] += y; n[i + 2] += z; }
+  }
+  // outward: the base mesh may wind either way, so check against the centre
+  let dot = 0; for (let i = 0; i < p.length; i += 3) dot += n[i] * p[i] + n[i + 2] * p[i + 2];
+  const sign = dot < 0 ? -1 : 1;
+  for (let i = 0; i < n.length; i += 3) { const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1; n[i] *= sign / l; n[i + 1] *= sign / l; n[i + 2] *= sign / l; }
+  return n;
+}

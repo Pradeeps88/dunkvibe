@@ -3,19 +3,26 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { api, imgUrl, inr, Product } from '@/lib/api';
-import { advise, Body, buildProfile, clearFit, Feel, FitProfile, girth, HEIGHT, JEANS_CHART, jeansSize, jeansStyle, loadFit, Pick, plausible, saveFit, SIZES, TEE_CHART, teeSize, WEIGHT } from '@/lib/fit';
-import { loadEngine, read, View, Widths } from '@/lib/bodyscan';
+import { useAuth } from '@/lib/auth';
+import { useToast } from '@/components/Toast';
+import { useRouter } from 'next/navigation';
+import { Advice, advise, buildProfile, clearFit, KEEP_DAYS, loadLook, saveLook, Feel, FitProfile, HEIGHT, JEANS_CHART, jeansSize, jeansStyle, loadFit, Pick, plausible, saveFit, Shape, SIZES, TEE_CHART, teeSize, WEIGHT } from '@/lib/fit';
+import { Front, loadEngine, read, Side } from '@/lib/bodyscan';
 import type { ScanResult } from '@/components/BodyScan';
 
 const BodyScan = dynamic(() => import('@/components/BodyScan'), { ssr: false });
+const TryOn3D = dynamic(() => import('@/components/TryOn3D'), { ssr: false, loading: () => <div className="skeleton h-[60vh] rounded-3xl" /> });
+import type { Look } from '@/components/TryOn3D';
+import { bodyShape } from '@/lib/style';
 const CM = 2.54;
+const SHAPES: [Shape, string][] = [['men', "Men's"], ['women', "Women's"], ['', 'Skip']];
 const FEELS: [Feel, string, string][] = [['fitted', 'Fitted', 'Close to the body'], ['regular', 'Regular', 'Everyday ease'], ['roomy', 'Roomy', 'Loose and relaxed']];
 const heading = 'font-display text-3xl md:text-4xl';
 
 export default function FitPage() {
   const [unit, setUnit] = useState<'cm' | 'ft'>('cm');
   const [cm, setCm] = useState(''); const [ft, setFt] = useState(''); const [inch, setInch] = useState('');
-  const [kg, setKg] = useState(''); const [feel, setFeel] = useState<Feel>('regular');
+  const [kg, setKg] = useState(''); const [feel, setFeel] = useState<Feel>('regular'); const [shape, setShape] = useState<Shape>('');
   const [err, setErr] = useState('');
   const [mode, setMode] = useState<'' | 'scan' | 'photos'>('');
   const [fit, setFit] = useState<FitProfile | null>(null);
@@ -24,19 +31,19 @@ export default function FitPage() {
 
   useEffect(() => {
     const f = loadFit();
-    if (f) { setFit(f); setCm(String(f.height)); setKg(f.weight ? String(f.weight) : ''); setFeel(f.feel); }
+    if (f) { setFit(f); setCm(String(f.height)); setKg(String(f.weight)); setFeel(f.feel); setShape(f.shape); }
     api('/products?limit=48').then((r) => setProducts(r.items)).catch(() => {});
   }, []);
 
-  function base(needWeight = false) {
+  function base() {
     const height = unit === 'cm' ? Number(cm) : Math.round((Number(ft) * 12 + Number(inch || 0)) * CM);
-    const weight = kg ? Number(kg) : undefined;
+    const weight = Number(kg);
     const msg = !(height >= HEIGHT[0] && height <= HEIGHT[1]) ? `Enter your height, between ${HEIGHT[0]} and ${HEIGHT[1]} cm (4′7″ to 7′0″). Our sizes are for adults.`
-      : weight !== undefined && !(weight >= WEIGHT[0] && weight <= WEIGHT[1]) ? `Enter a weight between ${WEIGHT[0]} and ${WEIGHT[1]} kg.`
-      : needWeight && !weight ? 'Enter your weight too, so we can estimate your size without a scan.' : '';
+      : !kg ? 'Enter your weight too. Together with your height it makes the scan far more accurate.'
+      : !(weight >= WEIGHT[0] && weight <= WEIGHT[1]) ? `Enter a weight between ${WEIGHT[0]} and ${WEIGHT[1]} kg.` : '';
     setErr(msg);
     if (msg) { start.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return null; }
-    return { height, weight, feel };
+    return { height, weight, feel, shape };
   }
   function finish(f: FitProfile) {
     setMode('');
@@ -44,12 +51,17 @@ export default function FitPage() {
     setErr(''); saveFit(f); setFit(f);
     setTimeout(() => results.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   }
-  function fromWidths({ front, side }: ScanResult, source: 'scan' | 'photos') {
+  function fromWidths(scan: ScanResult, source: 'scan' | 'photos') {
     const b = base(); if (!b) return setMode('');
-    const g = (k: keyof Body) => girth(front[k] * b.height, side[k] * b.height);
-    finish(buildProfile(b, { chest: g('chest'), waist: g('waist'), hip: g('hip') }, source));
+    finish(buildProfile(b, scan, source));
   }
-  const open = (m: 'scan' | 'photos') => { if (base()) { setMode(m); loadEngine().catch(() => {}); } };
+  const open = (m: 'scan' | 'photos') => {
+    if (!base()) return;
+    // iPhone asks before sharing the motion sensor, which tells the scan how far the phone leans. It works without it too.
+    const ask = (window as any).DeviceOrientationEvent?.requestPermission;
+    if (m === 'scan' && typeof ask === 'function') ask().catch(() => {});
+    setMode(m); loadEngine().catch(() => {});
+  };
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 md:px-6 md:py-16">
@@ -71,9 +83,14 @@ export default function FitPage() {
             <p className="mt-2 text-xs text-neutral-500">The scan uses this as its ruler, so be as exact as you can.</p>
           </div>
           <div>
-            <label htmlFor="kg" className="field-label">Your weight <span className="font-normal normal-case tracking-normal text-neutral-400">(optional, improves accuracy)</span></label>
+            <label htmlFor="kg" className="field-label">Your weight</label>
             <input id="kg" className="input" inputMode="numeric" placeholder="e.g. 70 kg" value={kg} onChange={(e) => setKg(e.target.value.replace(/\D/g, '').slice(0, 3))} />
           </div>
+          <fieldset>
+            <legend className="field-label">Body type <span className="font-normal normal-case tracking-normal text-neutral-400">(optional, improves accuracy)</span></legend>
+            <div className="grid grid-cols-3 gap-2">{SHAPES.map(([v, l]) => (
+              <button key={l} type="button" aria-pressed={shape === v} onClick={() => setShape(v)} className={`rounded-xl border-2 px-2 py-2.5 text-sm font-semibold transition ${shape === v ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-200 hover:border-neutral-900'}`}>{l}</button>))}</div>
+          </fieldset>
           <fieldset>
             <legend className="field-label">How do you like your clothes to feel?</legend>
             <div className="grid grid-cols-3 gap-2">{FEELS.map(([v, l, d]) => (
@@ -85,13 +102,13 @@ export default function FitPage() {
           <button type="submit" className="btn w-full">Start camera scan</button>
           <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
             <button type="button" onClick={() => open('photos')} className="text-neutral-600 underline underline-offset-4 hover:text-black">Use two photos</button>
-            <button type="button" onClick={() => { const b = base(true); if (b) finish(buildProfile(b, null, 'typed')); }} className="text-neutral-600 underline underline-offset-4 hover:text-black">Skip the camera</button>
+            <button type="button" onClick={() => { const b = base(); if (b) finish(buildProfile(b, null, 'typed')); }} className="text-neutral-600 underline underline-offset-4 hover:text-black">Skip the camera</button>
           </div>
         </form>
         <div className="rounded-2xl bg-[#f4f1ec] p-6 md:p-8">
           <h2 className={heading}>For a good scan</h2>
           <ol className="mt-5 space-y-4 text-sm leading-relaxed text-neutral-700">
-            {['Wear fitted clothes. Loose ones make you look bigger than you are.', 'Prop your phone upright at waist height and stand about 2.5 metres back, barefoot, in front of a plain wall.', 'Face the camera with your arms slightly away from your sides.', 'When you hear the prompt, turn to your side and relax your arms.'].map((t, i) => (
+            {['Wear fitted clothes, like a vest and leggings or shorts. Loose ones make you look bigger than you are.', 'Stand your phone upright at waist height and step about 2.5 metres back, barefoot, in front of a plain wall in good light.', 'Face the camera and hold both arms straight out in front of you, at shoulder height.', 'When you hear the prompt, keep your arms out and turn slowly on the spot, all the way round. It takes about 15 seconds.'].map((t, i) => (
               <li key={t} className="flex gap-4"><span className="font-display text-2xl leading-none text-brand-accent">{i + 1}</span><span>{t}</span></li>))}
           </ol>
           <p className="mt-6 border-t border-black/10 pt-5 text-sm text-neutral-600">The front camera lets you scan alone, with spoken prompts. If someone can hold the phone, switch to the back camera.</p>
@@ -108,29 +125,30 @@ export default function FitPage() {
 }
 
 function Photos({ onDone, onCancel }: { onDone: (r: ScanResult) => void; onCancel: () => void }) {
-  const [got, setGot] = useState<Partial<Record<View, Widths>>>({});
-  const [note, setNote] = useState<Partial<Record<View, string>>>({});
+  const [got, setGot] = useState<{ front?: Front; side?: Side }>({});
+  type Two = 'front' | 'side';
+  const [note, setNote] = useState<Partial<Record<'front' | 'side', string>>>({});
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { box.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, []);
-  async function pick(view: View, file?: File) {
+  async function pick(view: Two, file?: File) {
     if (!file) return;
     setNote((n) => ({ ...n, [view]: 'Reading your photo…' }));
     const url = URL.createObjectURL(file);
     try {
       const img = new Image(); img.src = url; await img.decode();
       const r = read(await loadEngine(), img, view);
-      setGot((g) => ({ ...g, [view]: r.widths })); setNote((n) => ({ ...n, [view]: r.ok ? 'Looks good' : `${r.hint}, then pick another photo.` }));
+      setGot((g) => ({ ...g, [view]: r.ok ? (r.sizes as Front & Side) : undefined })); setNote((n) => ({ ...n, [view]: r.ok ? 'Looks good' : `${r.hint}, then pick another photo.` }));
     } catch { setNote((n) => ({ ...n, [view]: "We couldn't read that photo. Try a JPG or PNG." })); } finally { URL.revokeObjectURL(url); }
   }
   return (
     <div ref={box} className="card mt-6 md:p-8">
       <h2 className={heading}>Use two photos</h2>
       <p className="mt-2 text-sm text-neutral-600">Head to toe, phone upright. They are read on your device and never uploaded.</p>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">{(['front', 'side'] as View[]).map((v) => (
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">{(['front', 'side'] as const).map((v) => (
         <label key={v} className={`flex cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed p-6 text-center transition focus-within:ring-2 focus-within:ring-brand-accent hover:border-neutral-900 ${got[v] ? 'border-emerald-500 bg-emerald-50' : 'border-neutral-300'}`}>
           <input type="file" accept="image/*" className="sr-only" onChange={(e) => { pick(v, e.target.files?.[0]); e.target.value = ''; }} />
           <span className="font-semibold">{v === 'front' ? 'Front photo' : 'Side photo'}</span>
-          <span className="mt-1 text-sm text-neutral-500">{v === 'front' ? 'Arms slightly away from your sides' : 'Turned to one side, arms relaxed'}</span>
+          <span className="mt-1 text-sm text-neutral-500">{v === 'front' ? 'Arms slightly away from your sides' : 'Side-on, feet together, arms straight out in front'}</span>
           <span aria-live="polite" className="mt-3 text-sm font-medium">{note[v] ?? 'Choose photo'}</span>
         </label>))}</div>
       <div className="mt-6 flex flex-wrap gap-3"><button type="button" disabled={!got.front || !got.side} onClick={() => onDone({ front: got.front!, side: got.side! })} className="btn">See my size</button><button type="button" onClick={onCancel} className="px-4 text-sm underline">Cancel</button></div>
@@ -158,21 +176,99 @@ function Results({ fit, products, onClear }: { fit: FitProfile; products: Produc
             <p className="mt-1 text-sm text-white/70">{pick.size ? why : `You're ${pick.outside === 'small' ? 'below our smallest' : 'above our largest'} size, so we'd rather not suggest one that won't fit.`}{pick.size && pick.between && ` You're close to size ${pick.between} too.`}</p></div>
         </div>))}</div>
       <dl className="mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-2xl bg-neutral-200 text-center">{(['chest', 'waist', 'hip'] as const).map((k) => (
-        <div key={k} className="bg-white py-4"><dt className="text-xs capitalize text-neutral-500">{k}</dt><dd className="mt-1 font-semibold">about {fit[k]} cm <span className="font-normal text-neutral-400">({Math.round(fit[k] / CM)}″)</span></dd></div>))}</dl>
+        <div key={k} className="bg-white py-4"><dt className="text-xs capitalize text-neutral-500">{k}</dt><dd className="mt-1 font-semibold">{fit[k]} cm <span className="font-normal text-neutral-400">({Math.round(fit[k] / CM)}″)</span></dd></div>))}</dl>
       <p className="mt-4 text-sm leading-relaxed text-neutral-600">
         {fit.source === 'typed' ? 'This is a typical size for your height and weight. Scan with your camera for advice based on your own shape.'
-          : fit.sure ? 'Your scan and your height and weight agree, so this is our best estimate.'
-          : fit.weight ? "Your scan doesn't quite match your height and weight. Loose clothing is the usual cause, so try again in something fitted, or check with a tape measure."
-          : 'Add your weight and scan again for a steadier estimate, or check with a tape measure.'} Between two sizes? Compare with the size guide below.
+          : fit.sure ? 'Your scan and your height and weight agree.'
+          : "Part of your scan didn't match your height and weight, so we leaned on those instead. Loose clothing is the usual cause: scan again in something fitted for a closer reading."} {`For 4 in 5 people, these are within ${fit.err} cm of a tape measure.`} Between two sizes? Compare with the size guide below.
       </p>
-      {list.length > 0 && <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">{list.map(({ product: p, pick, reason, best, inStock }) => (
-        <Link key={p.id} href={`/product/${p.slug}${pick.size && inStock ? `?size=${pick.size}` : ''}`} className="group overflow-hidden rounded-2xl border border-neutral-200 transition hover:border-neutral-900">
-          <div className="relative aspect-[3/4] overflow-hidden bg-neutral-100"><img src={imgUrl(p.imageUrl)} alt={p.name} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />{best && <span className="absolute left-3 top-3 rounded-full bg-neutral-900 px-3 py-1.5 text-[10px] font-semibold text-white">Suits you</span>}</div>
-          <div className="p-4"><div className="text-sm font-semibold">{p.name}</div><div className="mt-1 text-sm text-neutral-500">{inr(p.price)}</div>
-            <p className="mt-2 text-xs leading-relaxed text-neutral-600">{reason}</p>
-            <div className="mt-3 text-xs font-bold">{pick.size ? (inStock ? `Shop in size ${pick.size} →` : `Size ${pick.size} is out of stock`) : 'See sizes →'}</div></div>
-        </Link>))}</div>}
+      <StyleAnd3D fit={fit} products={products} />
+      {list.length > 0 && <>
+        <h3 className="mt-12 font-display text-3xl">Picked for you, in your size</h3>
+        <p className="mt-1 text-sm text-neutral-600">Your size is already selected. Change it if you like, then add to cart.</p>
+        <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">{list.map((a) => <FitCard key={a.product.id} a={a} />)}</div>
+      </>}
     </section>
+  );
+}
+
+/** Body shape, the outfits that suit it, and the 3D try-on. */
+function StyleAnd3D({ fit, products }: { fit: FitProfile; products: Product[] }) {
+  const style = bodyShape(fit);
+  const [look, setLook] = useState<Look>(() => loadLook<Look>() ?? { tee: style.outfits[0].tee, jeans: style.outfits[0].jeans });
+  const viewer = useRef<HTMLDivElement>(null);
+  const change = (l: Look) => { setLook(l); saveLook(l); };
+  const wear = (o: { tee: string; jeans: 'straight' | 'baggy' }) => { change({ tee: o.tee, jeans: o.jeans }); viewer.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  return (
+    <>
+      <div className="mt-12 grid gap-6 rounded-3xl bg-[#f4f1ec] p-6 md:grid-cols-[1.1fr_1fr] md:p-10">
+        <div>
+          <p className="eyebrow">Your body shape</p>
+          <h3 className="mt-3 font-display text-3xl md:text-4xl">{style.label}</h3>
+          <p className="mt-3 text-sm leading-relaxed text-neutral-700">{style.summary}</p>
+          <ul className="mt-5 space-y-2.5 text-sm text-neutral-800">{style.tips.map((t) => <li key={t} className="flex gap-3"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-accent" />{t}</li>)}</ul>
+          <p className="mt-4 text-sm text-neutral-600"><b className="text-neutral-900">Skip:</b> {style.avoid}</p>
+        </div>
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.16em]">Outfits for your shape</p>
+          <div className="mt-3 space-y-3">{style.outfits.map((o) => (
+            <div key={o.name} className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="flex items-start justify-between gap-3"><b className="text-sm">{o.name}</b><button type="button" onClick={() => wear(o)} className="shrink-0 text-xs font-semibold text-brand-accent underline underline-offset-4">See it on me</button></div>
+              <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">{o.why}</p>
+            </div>))}</div>
+        </div>
+      </div>
+      <div ref={viewer} className="mt-12 scroll-mt-24">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div><p className="eyebrow">Try it on in 3D</p><h3 className="mt-3 font-display text-3xl md:text-4xl">Your figure, your size.</h3></div>
+          <p className="max-w-sm text-xs leading-relaxed text-neutral-500">Built from your measurements on this device and kept here for {KEEP_DAYS} days so you can come back and swap clothes. No photo of you is stored.</p>
+        </div>
+        {products.length > 0 ? <TryOn3D fit={fit} products={products} look={look} onLook={change} /> : <p className="text-sm text-neutral-500">Loading the clothes…</p>}
+      </div>
+    </>
+  );
+}
+
+/** A suggested garment with the shopper's size already chosen, ready to add to cart. */
+function FitCard({ a: { product: p, pick, reason, best } }: { a: Advice }) {
+  const { user, refreshCart } = useAuth();
+  const toast = useToast();
+  const router = useRouter();
+  const open = (s: string) => p.variants.some((v) => v.size === s && v.stock > 0);
+  const [size, setSize] = useState(pick.size && open(pick.size) ? pick.size : '');
+  const [busy, setBusy] = useState(false);
+  const v = p.variants.find((x) => x.size === size);
+  async function add() {
+    if (!user) return router.push('/login');
+    if (user.role !== 'CUSTOMER') return toast('Only customer accounts can shop', 'err');
+    if (!v) return toast('Please select a size', 'err');
+    setBusy(true);
+    try {
+      const cart = await api<any[]>('/cart');
+      const have = cart.find((c) => c.variantId === v.id)?.quantity ?? 0;
+      await api('/cart', { method: 'POST', body: JSON.stringify({ variantId: v.id, quantity: have + 1 }) });
+      refreshCart(); toast(`${p.name} (${v.size}) added to cart`);
+    } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(false); }
+  }
+  return (
+    <div className="flex flex-col overflow-hidden rounded-2xl border border-neutral-200">
+      <Link href={`/product/${p.slug}${size ? `?size=${size}` : ''}`} className="group relative block aspect-[3/4] overflow-hidden bg-neutral-100">
+        <img src={imgUrl(p.imageUrl)} alt={p.name} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+        {best && <span className="absolute left-3 top-3 rounded-full bg-neutral-900 px-3 py-1.5 text-[10px] font-semibold text-white">Suits you</span>}
+      </Link>
+      <div className="flex flex-1 flex-col p-4">
+        <Link href={`/product/${p.slug}${size ? `?size=${size}` : ''}`} className="text-sm font-semibold hover:underline">{p.name}</Link>
+        <div className="mt-1 text-sm text-neutral-500">{inr(p.price)}</div>
+        <p className="mt-2 text-xs leading-relaxed text-neutral-600">{reason}</p>
+        <div className="mt-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label={`Size for ${p.name}`}>{p.variants.map((x) => (
+          <button key={x.id} type="button" role="radio" aria-checked={size === x.size} disabled={!x.stock} onClick={() => setSize(x.size)}
+            className={`relative h-9 min-w-9 rounded-lg border-2 px-2 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-30 ${size === x.size ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-200 hover:border-neutral-900'}`}>
+            {x.size}{x.size === pick.size && <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-[#d9b676]" aria-label="your size" />}
+          </button>))}</div>
+        <p className="mt-2 min-h-4 text-[11px] text-neutral-500">{!pick.size ? "We don't have your size in this style yet." : !open(pick.size) ? `Your size, ${pick.size}, is out of stock.` : size === pick.size ? `Size ${size} selected for you` : `Your scan suggests ${pick.size}`}</p>
+        <button type="button" onClick={add} disabled={busy || !v} className="btn mt-auto h-11 w-full whitespace-nowrap px-2 text-[10px] tracking-[0.1em] sm:text-[11px]">{busy ? 'Adding…' : v ? `Add ${v.size} to cart` : 'Choose a size'}</button>
+      </div>
+    </div>
   );
 }
 

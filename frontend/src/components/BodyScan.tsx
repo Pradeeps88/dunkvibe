@@ -3,12 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CloseIcon } from '@/components/Icons';
 import { useScrollLock } from '@/hooks/useScrollLock';
-import { loadEngine, middle, read, View, Widths } from '@/lib/bodyscan';
+import { fromTurn, loadEngine, read, Turn, turnCover } from '@/lib/bodyscan';
+import type { Scan } from '@/lib/fit';
 
-export type ScanResult = { front: Widths; side: Widths };
+export type ScanResult = Scan;
 const STEADY = 6;    // good frames in a row before the countdown starts
-const SAMPLES = 10;  // frames measured per view; the middle value is used
-const GRACE = 4;     // bad frames allowed during a countdown before it restarts
 
 const why = (e: any) =>
   e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? 'Camera access is off. Allow it in your browser settings, or use photos instead.'
@@ -20,7 +19,9 @@ const why = (e: any) =>
 export default function BodyScan({ onDone, onClose, onPhotos }: { onDone: (r: ScanResult) => void; onClose: () => void; onPhotos: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
-  const [view, setView] = useState<View>('front');
+  const facingRef = useRef(facing); facingRef.current = facing;
+  const [stage, setStage] = useState<'ready' | 'turning'>('ready');
+  const [cover, setCover] = useState(0);
   const [hint, setHint] = useState('Getting the scanner ready…');
   const [good, setGood] = useState(false);
   const [count, setCount] = useState(0);
@@ -29,7 +30,17 @@ export default function BodyScan({ onDone, onClose, onPhotos }: { onDone: (r: Sc
   const [voice, setVoice] = useState(true);
   const voiceOn = useRef(true); voiceOn.current = voice;
   const done = useRef(onDone); done.current = onDone;
-  const front = useRef<Widths | null>(null);
+  // How far the camera points up or down, from the motion sensor (phones). Lets the scan undo the stretch of a leaning phone.
+  const tilt = useRef(0);
+  useEffect(() => {
+    const on = (e: DeviceOrientationEvent) => {
+      if (e.beta == null || e.gamma == null) return;
+      const up = Math.asin(Math.max(-1, Math.min(1, Math.cos((e.beta * Math.PI) / 180) * Math.cos((e.gamma * Math.PI) / 180))));
+      tilt.current = facingRef.current === 'user' ? up : -up;
+    };
+    window.addEventListener('deviceorientation', on);
+    return () => window.removeEventListener('deviceorientation', on);
+  }, []);
   const said = useRef({ text: '', at: 0 });
   useScrollLock(true);
 
@@ -49,36 +60,53 @@ export default function BodyScan({ onDone, onClose, onPhotos }: { onDone: (r: Sc
 
   useEffect(() => {
     let live = true, stream: MediaStream | null = null, timer: ReturnType<typeof setTimeout>;
-    setError(''); setGood(false); setCount(0);
+    setError(''); setGood(false); setCount(0); setStage('ready'); setCover(0);
     (async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'NotFoundError' });
-        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
         if (!live) return stream.getTracks().forEach((t) => t.stop());
         const v = video.current!; v.srcObject = stream; await v.play();
         const pose = await loadEngine(); if (!live) return;
-        let current: View = front.current ? 'side' : 'front';
-        setView(current); say(current === 'front' ? 'Stand back so your whole body is in the frame. Face the camera, arms slightly away from your sides.' : 'Turn to your side, arms relaxed.', true);
-        let steady = 0, bad = 0, startedAt = 0, shown = 0; let samples: Widths[] = [];
-        const reset = () => { steady = 0; bad = 0; startedAt = 0; shown = 0; samples = []; setCount(0); };
+        say('Stand back so your whole body is in the frame. Face the camera and hold both arms straight out in front.', true);
+        // Stage 1: facing the camera, steady, with a countdown. Stage 2: one slow turn all the way round.
+        let steady = 0, startedAt = 0, shown = 0, turning = 0, lastPhi = -1, lastAt = 0, frames: Turn[] = [];
+        const reset = () => { steady = 0; startedAt = 0; shown = 0; setCount(0); };
+        const finish = () => { live = false; say('All done.', true); done.current(fromTurn(frames)); };
         const tick = () => {
           if (!live) return;
           if (document.hidden) { reset(); timer = setTimeout(tick, 400); return; }
-          let r; try { r = read(pose, v, current); } catch { r = { ok: false, hint: 'Hold on…' } as ReturnType<typeof read>; }
-          if (r.ok) { steady++; bad = 0; } else if (startedAt && bad++ < GRACE) { /* brief wobble: keep counting */ } else { if (startedAt) say(r.hint, true); reset(); }
-          setGood(r.ok || !!startedAt); setHint(startedAt ? 'Hold still' : r.hint);
-          if (!r.ok && !startedAt) say(r.hint);
-          if (!startedAt && steady >= STEADY) { startedAt = performance.now(); say('Perfect. Hold still.', true); }
-          if (startedAt) {
-            const left = 3 - Math.floor((performance.now() - startedAt) / 1000);
-            if (left > 0 && left !== shown) { shown = left; setCount(left); }
-            if (left <= 0) { setCount(0); if (r.widths) samples.push(r.widths); }
-            if (samples.length >= SAMPLES) {
-              const m = middle(samples);
-              if (current === 'front') { front.current = m; current = 'side'; setView('side'); setHint('Now turn to your side'); reset(); say('Great. Now turn to your side, arms relaxed.', true); timer = setTimeout(tick, 1800); return; }
-              say('All done.', true); live = false; done.current({ front: front.current!, side: m }); return;
+          const lean = Math.abs(tilt.current) > 0.44; // more than about 25 degrees
+          let r; try { r = lean ? { ok: false, hint: 'Stand your phone more upright' } : read(pose, v, 'turn', tilt.current); } catch { r = { ok: false, hint: 'Hold on…' } as ReturnType<typeof read>; }
+          const t = r.ok ? (r.sizes as Turn) : null;
+          if (!turning) {
+            const facingUs = !!t && t.phi < 20 && !t.away;
+            if (facingUs) steady++; else { if (startedAt) say(r.ok ? 'Face the camera' : r.hint, true); reset(); }
+            setGood(facingUs); setHint(startedAt ? 'Hold still' : r.ok && !facingUs ? 'Face the camera' : r.hint);
+            if (!r.ok && !startedAt) say(r.hint);
+            if (!startedAt && steady >= STEADY) { startedAt = performance.now(); say('Perfect. Hold still.', true); }
+            if (startedAt) {
+              const left = 3 - Math.floor((performance.now() - startedAt) / 1000);
+              if (left > 0 && left !== shown) { shown = left; setCount(left); }
+              if (left <= 0) {
+                setCount(0); turning = performance.now(); setStage('turning'); setHint('Now turn slowly all the way round');
+                say('Now, keeping your arms out in front, turn slowly all the way round.', true);
+              }
             }
+            if (t && turning) frames.push(t);
+            timer = setTimeout(tick, 60); return;
           }
+          // Turning: keep every clear frame. Too quick a turn leaves gaps and blurs the outline.
+          const now = performance.now();
+          if (t) {
+            if (lastPhi >= 0 && now - lastAt < 250 && Math.abs(t.phi - lastPhi) > 22) say('Slower, please.');
+            lastPhi = t.phi; lastAt = now; frames.push(t);
+          } else say(r.hint);
+          const c = turnCover(frames); setCover(c); setGood(!!t);
+          setHint(t ? (c < 0.5 ? 'Keep turning, slowly' : c < 1 ? 'Nearly there, keep going' : 'Done!') : r.hint);
+          const secs = (now - turning) / 1000;
+          if ((c >= 1 && frames.length >= 30) || (secs > 15 && c >= 0.75) || (secs > 30 && c >= 0.6)) return finish();
+          if (secs > 50) { live = false; setError("We couldn't see you from every side. Try again, turning slowly with your arms out in front, or use photos instead."); return; }
           timer = setTimeout(tick, 60);
         };
         tick();
@@ -92,15 +120,25 @@ export default function BodyScan({ onDone, onClose, onPhotos }: { onDone: (r: Sc
     <div role="dialog" aria-modal="true" aria-label="Body scan" className="fixed inset-0 z-[100] bg-black text-white">
       <video ref={video} muted playsInline autoPlay className={`absolute inset-0 h-full w-full object-contain ${facing === 'user' ? '-scale-x-100' : ''}`} />
       <div className={`pointer-events-none absolute inset-3 rounded-[2rem] border-2 transition-colors duration-300 ${good ? 'border-emerald-400' : 'border-white/35'}`} />
-      {!error && (
+      {!error && stage === 'ready' && (
         <svg viewBox="0 0 100 220" aria-hidden className={`pointer-events-none absolute left-1/2 top-1/2 h-[70%] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300 ${good ? 'opacity-0' : 'opacity-40'}`} fill="none" stroke="#fff" strokeWidth="1.4" strokeDasharray="4 4" strokeLinecap="round" strokeLinejoin="round">
-          {view === 'front'
-            ? <path d="M50 6c9 0 13 7 13 15s-5 16-13 16-13-8-13-16S41 6 50 6zM43 37v6c-9 3-17 4-20 12L7 108l7 3 17-40 2 34-4 105h16l5-88 5 88h16l-4-105 2-34 17 40 7-3-16-53c-3-8-11-9-20-12v-6" />
-            : <path d="M52 6c9 0 13 7 13 15s-4 16-12 16-14-8-14-16S43 6 52 6zM45 37c-6 6-9 16-8 30 1 13 3 22 2 34-1 14 1 30 2 46l1 60-2 5h22l-4-9-2-56c2-16 6-32 5-46-1-13 3-24 2-36-1-13-4-22-9-28" />}
+          {/* facing the camera, arms straight out towards it */}
+          <path d="M50 6c9 0 13 7 13 15s-5 16-13 16-13-8-13-16S41 6 50 6zM43 37v6c-9 3-15 4-17 10-2 8 0 24 7 52l-4 105h16l5-88 5 88h16l-4-105c7-28 9-44 7-52-2-6-8-7-17-10v-6" />
+          <circle cx="32" cy="58" r="7" /><circle cx="68" cy="58" r="7" />
         </svg>
       )}
+      {!error && stage === 'turning' && (
+        <div className="pointer-events-none absolute left-1/2 top-24 -translate-x-1/2" aria-hidden>
+          <svg viewBox="0 0 100 100" className="h-28 w-28 drop-shadow-lg">
+            <circle cx="50" cy="50" r="42" fill="rgba(0,0,0,.45)" stroke="rgba(255,255,255,.25)" strokeWidth="7" />
+            <circle cx="50" cy="50" r="42" fill="none" stroke="#34d399" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${cover * 264} 264`} transform="rotate(-90 50 50)" className="transition-[stroke-dasharray] duration-300" />
+            <path d="M36 44a16 16 0 1 1 2 14" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" /><path d="M30 38l6 7 7-5" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <p className="mt-2 text-center text-sm font-semibold">{Math.round(cover * 100)}%</p>
+        </div>
+      )}
       <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-6 [padding-top:max(1.5rem,env(safe-area-inset-top))]">
-        <div className="rounded-full bg-black/55 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.16em] backdrop-blur">{view === 'front' ? '1 of 2 · Front' : '2 of 2 · Side'}</div>
+        <div className="rounded-full bg-black/55 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.16em] backdrop-blur">{stage === 'ready' ? '1 of 2 · Face the camera' : '2 of 2 · Turn slowly'}</div>
         <button type="button" onClick={onClose} aria-label="Close scan" className={`${pill} w-11 !px-0`}><CloseIcon /></button>
       </div>
       {count > 0 && <div key={count} className="animate-pop pointer-events-none absolute inset-0 flex items-center justify-center font-display text-[9rem] leading-none drop-shadow-2xl">{count}</div>}

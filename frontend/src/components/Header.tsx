@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
-import { BagIcon, CloseIcon, HomeIcon, LogoutIcon, MenuIcon, SearchIcon } from './Icons';
+import { BagIcon, CloseIcon, HomeIcon, LogoutIcon, MenuIcon, ScanIcon, SearchIcon } from './Icons';
 import UserMenu from './account/UserMenu';
 import SearchPanel from './SearchPanel';
 import { ACCOUNT_NAV, initials } from './account/nav';
@@ -115,6 +115,12 @@ export default function Header() {
             <img src={clear ? '/brand/logo-white.png' : '/brand/logo-black.png'} alt="DUNK VIBES — Wear your vibe" className="h-11 w-auto md:h-[52px]" />
           </Link>
           <div className="flex items-center justify-end gap-3 sm:gap-5">
+            {/* Shortcut to the AI fit scan, on every screen size */}
+            <Link href="/fit" aria-label="Find my size with the AI fit scan" title="Find my size (AI fit scan)" className={`group/scan relative flex items-center gap-1.5 transition hover:opacity-60 ${path === '/fit' ? 'text-brand-accent' : ''}`}>
+              <ScanIcon strokeWidth="1.3" />
+              <span className="hidden text-[10px] font-semibold uppercase tracking-[0.18em] xl:inline">Fit AI</span>
+              <span className={`absolute -right-1.5 -top-1 h-1.5 w-1.5 rounded-full ${clear ? 'bg-white' : 'bg-brand-accent'} xl:hidden`} aria-hidden />
+            </Link>
             <button onClick={() => setSearch((s) => !s)} aria-label="Search" className="transition hover:opacity-60"><SearchIcon strokeWidth="1.3" /></button>
             <UserMenu light={clear} />
             {(!user || user.role === 'CUSTOMER') && (
