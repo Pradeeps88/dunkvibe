@@ -205,9 +205,32 @@ export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, si
     const fall = new Float32Array(S * AZ);
     let wide = 0;
     if (kind === 'baggy' && part >= 5) for (let s = Math.floor(fy(H * (hts.crotch - 0.08))); s <= from; s++) for (let k = 0; k < AZ; k++) wide = Math.max(wide, R[s * AZ + k]);
+    // Loose cloth rests on the body's outer envelope: the furthest points (chest, shoulder blades) spread wide and then
+    // smoothed, so it passes over them like fabric over a frame, with nothing of the shape underneath showing.
+    const Env = Float32Array.from(R);
+    if (loose && part === 1) {
+      for (let pass = 0; pass < 2; pass++) { // mostly up and down (a bump's top and bottom), barely round
+        const o = Float32Array.from(Env);
+        for (let s = 0; s < S; s++) for (let k = 0; k < AZ; k++) {
+          let m = 0; for (let ds = -2; ds <= 2; ds++) for (let dk = -pass; dk <= pass; dk++) m = Math.max(m, o[Math.min(S - 1, Math.max(0, s + ds)) * AZ + ((k + dk + AZ) % AZ)]);
+          Env[s * AZ + k] = m;
+        }
+      }
+      for (let pass = 0; pass < 8; pass++) {
+        const o = Float32Array.from(Env);
+        for (let s = 0; s < S; s++) for (let k = 0; k < AZ; k++) {
+          const at = (ss: number, kk: number) => o[Math.min(S - 1, Math.max(0, ss)) * AZ + ((kk + AZ) % AZ)];
+          Env[s * AZ + k] = (2 * at(s, k) + at(s, k - 1) + at(s, k + 1) + at(s - 1, k) + at(s + 1, k)) / 6;
+        }
+      }
+    }
+    const fallA = new Float32Array(S * AZ);
     for (let k = 0; k < AZ; k++) {
-      let top = 0;
-      for (let s = Math.min(S - 1, from); s >= 0; s--) { top = Math.max(top, R[s * AZ + k]); fall[s * AZ + k] = Math.max(top, wide * 0.9) * keep; }
+      let top = 0, topA = 0;
+      for (let s = Math.min(S - 1, from); s >= 0; s--) {
+        top = Math.max(top, R[s * AZ + k]); fall[s * AZ + k] = Math.max(top, wide * 0.9) * keep;
+        topA = Math.max(topA, Env[s * AZ + k]); fallA[s * AZ + k] = topA;
+      }
     }
     const look = (arr: Float32Array, y: number, a: number) => { // bilinear in height and direction
       const f = Math.min(S - 1.001, Math.max(0, fy(y) - 0.5)), s = Math.floor(f), t = f - s, k = Math.floor(a) % AZ, u = a - Math.floor(a), k2 = (k + 1) % AZ;
@@ -223,9 +246,17 @@ export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, si
         const hang = look(fall, y, q.a) + e, w = part === 1 && !boxy ? 0.35 + 0.65 * (1 - Math.min(1, Math.max(0, (y - hemY - H * 0.045) / (H * 0.07)))) : 1;
         target = smax(target, target + (hang - target) * w);
       }
-      if (loose && part === 1) { // stand off the body, more at the sides than front and back (a tee lies flat), less up at the neck
+      if (loose && part === 1) {
+        // Loose: the cloth is laid on the blurred line only (never the body's own bumps, so no chest shows through),
+        // falls straight from the chest down, and stands off more at the sides than front and back (a tee lies flat),
+        // less up at the neck.
+        // near the neck the collar follows the neck itself, so the neckline stays a crew neck
+        const nk = Math.min(1, Math.max(0, (H * 0.835 - y) / (H * 0.05)));
+        let base = look(A, y, q.a) * (1 - nk) + look(Env, y, q.a) * nk + e;
+        if (fy(y) <= from + 1) base = Math.max(base, look(fallA, y, q.a) + e);
         const side = Math.abs(body[i * 3] - q.x0) / q.r, up = Math.min(1, Math.max(0, (H * 0.855 - y) / (H * 0.08)));
-        target += 3.4 * up * (0.55 + 0.75 * side * side);
+        target = Math.max(base + 2.6 * up * (0.55 + 0.75 * side * side), q.r + 0.4);
+        line.set([q.x0, q.z0, target], i * 3);
       }
       const k = target / q.r;
       out[i * 3] = q.x0 + (body[i * 3] - q.x0) * k; out[i * 3 + 2] = q.z0 + (body[i * 3 + 2] - q.z0) * k;
@@ -258,9 +289,8 @@ export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, si
   }
   // Smoothing the offset brings back the body's small bumps; the tee is held out to its own line again afterwards.
   if (tee) for (let i = 0; i < n; i++) if (group[i] === 1 && line[i * 3 + 2]) {
-    if (loose) continue; // already well clear of the body
     const [x0, z0, r0] = [line[i * 3], line[i * 3 + 1], line[i * 3 + 2]], dx = out[i * 3] - x0, dz = out[i * 3 + 2] - z0, r = Math.hypot(dx, dz) || 1e-3;
-    const k = smax(r, r0, 0.6) / r; out[i * 3] = x0 + dx * k; out[i * 3 + 2] = z0 + dz * k;
+    const k = (loose ? r0 : smax(r, r0, 0.6)) / r; // loose: exactly on its own smooth line out[i * 3] = x0 + dx * k; out[i * 3 + 2] = z0 + dz * k;
   }
   // Straight hems: the last row of a tee and the ankles of jeans are cut level rather than following the mesh's steps.
   // The tee's open edge itself is set on the line too, or its zigzag shows the inside.

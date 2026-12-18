@@ -12,6 +12,20 @@ export type GhostRef = {
   rows: { tee: [number, Span, Span, Span][]; jeans: [number, Span, Span, Span][] };
 };
 
+/** A shop photo of one tee colour: where it sits in its own picture, its rows, and where the print is. */
+export type TeeRef = {
+  x0: number; y0: number; w: number; h: number;
+  tee: { top: number; arm: number; sleeveTop: number; sleeveHem: number; hem: number };
+  print: [number, number] | null; inside: [number, number, number];
+  rows: [number, Span, Span, Span][];
+};
+
+let tees: Promise<Record<string, TeeRef>> | null = null;
+export function loadTees(): Promise<Record<string, TeeRef>> {
+  if (!tees) tees = fetch('/fit3d/tees.json').then((r) => { if (!r.ok) throw new Error('tees'); return r.json(); }).catch((e) => { tees = null; throw e; });
+  return tees;
+}
+
 let ref: Promise<GhostRef> | null = null;
 export function loadGhost(): Promise<GhostRef> {
   if (!ref) ref = fetch('/fit3d/ghost.json').then((r) => { if (!r.ok) throw new Error('ghost'); return r.json(); }).catch((e) => { ref = null; throw e; });
@@ -63,11 +77,14 @@ const frac = (x: number, s: [number, number]) => {
  * UVs into the ghost atlas for a dressed garment, and its faces split into those seen from the front (photo) and the
  * back (the cleaned copy). `outward` says which way the faces wind, so the inside can be drawn darker.
  */
-export function ghostUV(g: GhostRef, p: Float32Array, faces: Uint16Array | Uint32Array, group: Uint8Array, kind: 'tee' | 'jeans') {
+export function ghostUV(g: GhostRef, p: Float32Array, faces: Uint16Array | Uint32Array, group: Uint8Array, kind: 'tee' | 'jeans', shop?: TeeRef) {
   const n = p.length / 3, uv = new Float32Array(n * 2), used = new Uint8Array(n);
   for (const i of faces) used[i] = 1;
   const all: number[] = []; for (let i = 0; i < n; i++) if (used[i]) all.push(i);
+  // the tee from its own shop photo when there is one, else from the outfit photo's atlas
+  const T = kind === 'tee' && shop ? { tee: shop.tee, rows: shop.rows } : { tee: g.tee, rows: g.rows.tee };
   const set = (i: number, px: number, py: number) => {
+    if (kind === 'tee' && shop) { uv[i * 2] = (px - shop.x0) / shop.w; uv[i * 2 + 1] = 1 - (py - shop.y0) / shop.h; return; }
     uv[i * 2] = (px - g.x0) / g.w;
     uv[i * 2 + 1] = 1 - (kind === 'tee' ? py - g.teeTop : py - g.jeansTop + g.jeansOff) / g.h;
   };
@@ -79,16 +96,17 @@ export function ghostUV(g: GhostRef, p: Float32Array, faces: Uint16Array | Uint3
     const armY = sHem.length ? sHem.reduce((a, b) => a + b) / sHem.length : top - (top - hem) * 0.56;
     const ts = spans(p, torso);
     for (const i of torso) {
-      const py = through(yOf(i), [top, armY, hem], [g.tee.top, g.tee.sleeveHem, g.tee.hem]);
-      const t = rowAt(g.rows.tee, py)[1]!;
-      set(i, t[0] + frac(p[i * 3], ts(yOf(i))) * (t[1] - t[0]), py);
+      const py = through(yOf(i), [top, armY, hem], [T.tee.top, T.tee.sleeveHem, T.tee.hem]);
+      // keep clear of the photo's armhole: its seam and drag folds would read as curves across the chest
+      const t = rowAt(T.rows, py)[1]!, m = py < T.tee.sleeveHem + 40 ? 0.08 : 0.03;
+      set(i, t[0] + (m + (1 - 2 * m) * frac(p[i * 3], ts(yOf(i)))) * (t[1] - t[0]), py);
     }
     for (const s of sleeves) {
       if (!s.length) continue;
       const right = s.reduce((a, i) => a + p[i * 3], 0) > 0, sTop = Math.max(...s.map(yOf)), sBot = Math.min(...s.map(yOf)), ss = spans(p, s, true);
       for (const i of s) {
-        const py = through(yOf(i), [sTop, sBot], [g.tee.sleeveTop, g.tee.sleeveHem]);
-        const r = rowAt(g.rows.tee, Math.min(py, g.tee.sleeveHem - 6)), seg = (right ? r[3] : r[2]) ?? r[1]!, f = frac(Math.abs(p[i * 3]), ss(yOf(i)));
+        const py = through(yOf(i), [sTop, sBot], [T.tee.sleeveTop, T.tee.sleeveHem]);
+        const r = rowAt(T.rows, Math.min(py, T.tee.sleeveHem - 6)), seg = (right ? r[3] : r[2]) ?? r[1]!, f = frac(Math.abs(p[i * 3]), ss(yOf(i)));
         set(i, right ? seg[0] + f * (seg[1] - seg[0]) : seg[1] - f * (seg[1] - seg[0]), py);
       }
     }
