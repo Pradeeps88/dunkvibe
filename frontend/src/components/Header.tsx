@@ -74,9 +74,11 @@ export default function Header() {
 
   return (
     <>
-      {/* Solid bar. It reaches up behind the notch (safe-area padding) and a band of the same colour runs a full screen
-          above it (::before), so pulling the page down on iPhone never opens a gap: white normally, black over the hero. */}
-      <header className={`sticky top-0 z-40 pt-[env(safe-area-inset-top)] transition-colors duration-500 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-screen before:transition-colors before:duration-500 before:content-[''] ${clear ? 'bg-gradient-to-b from-[#111111] via-[#111111]/60 to-transparent text-white before:bg-[#111111]' : 'border-b border-neutral-200 bg-white text-neutral-900 before:bg-white'}`}>
+      {/* Solid bar. It reaches up behind the notch and out under the side insets in landscape, and a band of the same
+          colour runs three screens above it (::before, overlapping by a pixel so no hairline shows), so pulling the page
+          down on iPhone never opens a gap: white normally, black over the hero. The band changes colour in the same frame
+          as the bar: a fade let a dark strip float above a white bar for half a second. */}
+      <header className={`sticky top-0 z-40 -ml-[env(safe-area-inset-left)] -mr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-[calc(100%-1px)] before:h-[300vh] before:content-[''] ${clear ? 'bg-gradient-to-b from-[#111111] via-[#111111]/60 to-transparent text-white before:bg-[#111111]' : 'border-b border-neutral-200 bg-white text-neutral-900 before:bg-white'}`}>
         <div className="mx-auto grid h-[72px] max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 md:px-6">
           <div className="flex items-center">
             <button className="lg:hidden" onClick={() => setOpen(true)} aria-label="Menu"><MenuIcon strokeWidth="1.3" /></button>

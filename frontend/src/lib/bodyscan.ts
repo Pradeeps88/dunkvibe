@@ -4,16 +4,30 @@ import type { NormalizedLandmark, PoseLandmarker } from '@mediapipe/tasks-vision
 
 export type View = 'front' | 'side' | 'turn';
 /** Sizes as a share of the person's height, so the height they typed turns them into cm. W = width from the front, D = depth from the side. */
-export type Front = { waistW: number; hipW: number };
+export type Front = { waistW: number; hipW: number; shoulder?: number; leg?: number };
 export type Side = { chestD: number; waistD: number; hipD: number };
 /** One frame of the turning scan: how far the person is turned from facing the camera (0 = front or back, 90 = side-on,
  * in degrees) and their width at chest, waist and hip, where no arm was in the way. */
-export type Turn = { phi: number; away?: boolean; chest?: number; waist?: number; hip?: number };
+export type Turn = { phi: number; away?: boolean; chest?: number; waist?: number; hip?: number; shoulder?: number; leg?: number };
+/** Proportions for the 3D figure, as shares of height: distance between the shoulder joints, height of the hip joints. */
+export type Build = { shoulder?: number; leg?: number };
 export type Reading = { ok: boolean; hint: string; sizes?: Front | Side | Turn; points?: NormalizedLandmark[] };
+
+/**
+ * The on-device AI needs WebAssembly with SIMD: Chrome and Edge 91+, Firefox 89+, Safari and iOS 16.4+, Samsung
+ * Internet 16+. Older browsers get a clear message (and can still type their height and weight) instead of a failure.
+ */
+export function aiSupported(): boolean {
+  try {
+    return typeof WebAssembly === 'object' && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+  } catch { return false; }
+}
+export const unsupported = () => Object.assign(new Error('This browser cannot run the on-device AI'), { name: 'UnsupportedError' });
 
 let engine: Promise<PoseLandmarker> | null = null;
 export function loadEngine(): Promise<PoseLandmarker> {
   engine ??= (async () => {
+    if (!aiSupported()) throw unsupported();
     const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision');
     const files = await FilesetResolver.forVisionTasks('/vision');
     return PoseLandmarker.createFromOptions(files, {
@@ -119,6 +133,9 @@ function measure(mask: Float32Array, p: NormalizedLandmark[], view: View, tilt: 
   if (!(far > 0.6 && far < 6)) return PLAIN;
   const rowAt = (height: number) => N / 2 - focal * Math.tan(Math.atan((height - eye) / far) - tilt);
   const perPixel = (y: number) => far * (Math.cos(tilt) + slope(y) * Math.sin(tilt)) / focal;
+  const heightAt = (y: number) => eye + far * slope(y);
+  // Proportions from the joints, for the 3D figure: shoulder joints apart, hip joints above the floor.
+  const shoulder = Math.hypot(p[11].x - p[12].x, p[11].y - p[12].y) * N * perPixel(sy), leg = heightAt(hy);
 
   const axis = (y: number) => { const t = (y - sy) / torso; return (mid(p, SHOULDER, 'x') * (1 - t) + mid(p, HIP, 'x') * t) * N; };
   /** The unbroken stretch around the body's centre line, with edges to a fraction of a pixel. */
@@ -162,7 +179,8 @@ function measure(mask: Float32Array, p: NormalizedLandmark[], view: View, tilt: 
       });
     };
     const clear = (lo: number, hi: number) => ![lo, (lo + hi) / 2, hi].some(armNear);
-    const t: Turn = { phi };
+    const t: Turn = { phi, leg };
+    if (phi < 15) t.shoulder = shoulder;
     if (clear(0.7, 0.74)) t.chest = widest(0.7, 0.74) || undefined;
     t.waist = size(0.592, 0.612) || undefined;
     t.hip = widest(0.49, 0.53) || undefined;
@@ -182,7 +200,7 @@ function measure(mask: Float32Array, p: NormalizedLandmark[], view: View, tilt: 
       if (x > body[0] - 2 && x < body[1] + 2) return ARMS;
     }
   }
-  const s = { waistW: size(0.592, 0.612), hipW: widest(0.49, 0.53) };
+  const s = { waistW: size(0.592, 0.612), hipW: widest(0.49, 0.53), shoulder, leg };
   return !s.waistW || !s.hipW ? PLAIN : s.hipW > s.waistW * 1.7 ? ARMS : s;
 }
 
@@ -273,14 +291,27 @@ function solve(A: number[][], y: number[]): number[] | null {
 }
 
 /** Everything a full turn tells us: front widths and side depths from the frames that face or side-on, and girths. */
-export function fromTurn(all: Turn[]): { front: Partial<Front>; side: Partial<Side>; girth: ReturnType<typeof turnGirths> } {
-  const pick = (k: 'chest' | 'waist' | 'hip', ok: (t: Turn) => boolean) => { const v = all.filter((t) => t[k] && ok(t)).map((t) => t[k]!); return v.length >= 2 ? median(v) : undefined; };
+export function fromTurn(all: Turn[]): { front: Partial<Front>; side: Partial<Side>; girth: ReturnType<typeof turnGirths>; build: Trusted } {
+  const pick = (k: 'chest' | 'waist' | 'hip' | 'shoulder' | 'leg', ok: (t: Turn) => boolean) => { const v = all.filter((t) => t[k] && ok(t)).map((t) => t[k]!); return v.length >= 2 ? median(v) : undefined; };
   const facing = (t: Turn) => t.phi < 12 && !t.away, side = (t: Turn) => t.phi > 78;
   return {
     front: { waistW: pick('waist', facing), hipW: pick('hip', facing) },
     side: { chestD: pick('chest', side), waistD: pick('waist', side), hipD: pick('hip', side) },
     girth: turnGirths(all),
+    build: trusted({ shoulder: pick('shoulder', facing), leg: pick('leg', () => true) }, 'turn'),
   };
+}
+
+/**
+ * Joint readings corrected to the figure's joints, with how far to trust them (0 = use a typical figure, 1 = use as is).
+ * Tested on 84 synthetic bodies of known shape: with arms held forward the shoulder points sit closer together, and the
+ * engine places hip joints a little low. The turn's readings are noisier than a still photo's, so they count for less.
+ */
+export type Trusted = Build & { trust: number };
+const CAL = { turn: { shoulder: 0.0454, leg: 0.0091, trust: 0.45 }, front: { shoulder: 0.0076, leg: 0.0116, trust: 0.75 } };
+export function trusted(b: Build, view: 'turn' | 'front'): Trusted {
+  const c = CAL[view];
+  return { shoulder: b.shoulder && b.shoulder + c.shoulder, leg: b.leg && b.leg + c.leg, trust: c.trust };
 }
 
 /** How much of the turn has been seen: 0 to 1, from six bands of angle, each needing a few clear frames. */
@@ -309,5 +340,33 @@ export function bodyYaw(pose: PoseLandmarker, src: HTMLVideoElement | HTMLImageE
     const raw = (Math.atan2(dz, dx) * 180) / Math.PI;
     const away = q[0].z > (q[11].z + q[12].z) / 2 || (p[0].visibility ?? 1) < 0.5;
     return { yaw: (raw + 360) % 360, raw, away };
+  } finally { r.close(); }
+}
+
+/**
+ * For the photoreal try-on's pictures, taken in a last relaxed turn: which way the person faces (raw degrees, compared
+ * with where they started), whether their arms hang naturally, and a box round them in the frame's own pixels.
+ */
+export function poseShot(pose: PoseLandmarker, src: HTMLVideoElement) {
+  const sw = src.videoWidth, sh = src.videoHeight;
+  if (!sw || !sh) return null;
+  if (!canvas) { canvas = document.createElement('canvas'); canvas.width = canvas.height = SIDE; }
+  const k = SIDE / Math.max(sw, sh), w = sw * k, h = sh * k, ox = (SIDE - w) / 2, oy = (SIDE - h) / 2, g = canvas.getContext('2d', { willReadFrequently: true })!;
+  g.fillStyle = '#808080'; g.fillRect(0, 0, SIDE, SIDE); g.drawImage(src, ox, oy, w, h);
+  const r = pose.detect(canvas);
+  try {
+    if (r.worldLandmarks.length !== 1) return null;
+    const q = r.worldLandmarks[0], p = r.landmarks[0];
+    const dx = (q[11].x - q[12].x + q[23].x - q[24].x) / 2, dz = (q[11].z - q[12].z + q[23].z - q[24].z) / 2;
+    const raw = (Math.atan2(dz, dx) * 180) / Math.PI, away = q[0].z > (q[11].z + q[12].z) / 2 || (p[0].visibility ?? 1) < 0.5;
+    const sy = mid(p, SHOULDER, 'y'), hy = mid(p, HIP, 'y'), torso = hy - sy;
+    const armsDown = torso > 0 && WRIST.every((i) => p[i].y > sy + torso * 0.6) && ELBOW.every((i) => p[i].y > sy + torso * 0.15);
+    const px = (v: NormalizedLandmark) => [(v.x * SIDE - ox) / k, (v.y * SIDE - oy) / k];
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const v of p) { const [x, y] = px(v); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const tall = y1 - y0; y0 -= tall * 0.12; y1 += tall * 0.05; const cx = (x0 + x1) / 2, half = Math.max((x1 - x0) / 2 + tall * 0.08, tall * 0.34);
+    const box = [Math.max(0, cx - half), Math.max(0, y0), Math.min(sw, cx + half), Math.min(sh, y1)];
+    const whole = y0 >= -tall * 0.02 && y1 <= sh * 1.01 && FOOT.some((i) => (p[i].visibility ?? 1) > 0.5);
+    return { raw, away, armsDown, box, whole };
   } finally { r.close(); }
 }

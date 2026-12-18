@@ -138,7 +138,7 @@ function Photos({ onDone, onCancel }: { onDone: (r: ScanResult) => void; onCance
       const img = new Image(); img.src = url; await img.decode();
       const r = read(await loadEngine(), img, view);
       setGot((g) => ({ ...g, [view]: r.ok ? (r.sizes as Front & Side) : undefined })); setNote((n) => ({ ...n, [view]: r.ok ? 'Looks good' : `${r.hint}, then pick another photo.` }));
-    } catch { setNote((n) => ({ ...n, [view]: "We couldn't read that photo. Try a JPG or PNG." })); } finally { URL.revokeObjectURL(url); }
+    } catch (e: any) { setNote((n) => ({ ...n, [view]: e?.name === 'UnsupportedError' ? 'This browser is too old to read photos. Update it, or use Chrome, Safari or Firefox.' : "We couldn't read that photo. Try a JPG or PNG." })); } finally { URL.revokeObjectURL(url); }
   }
   return (
     <div ref={box} className="card mt-6 md:p-8">
@@ -221,7 +221,7 @@ function StyleAnd3D({ fit, products }: { fit: FitProfile; products: Product[] })
       <div ref={viewer} className="mt-12 scroll-mt-24">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div><p className="eyebrow">Try it on in 3D</p><h3 className="mt-3 font-display text-3xl md:text-4xl">Your figure, your size.</h3></div>
-          <p className="max-w-sm text-xs leading-relaxed text-neutral-500">Built from your measurements on this device and kept here for {KEEP_DAYS} days so you can come back and swap clothes. No photo of you is stored.</p>
+          <p className="max-w-sm text-xs leading-relaxed text-neutral-500">Built from your measurements and proportions on this device and kept here for {KEEP_DAYS} days so you can come back and swap clothes. Add your face if you like: it stays on this device, is never uploaded, and you can remove it any time.</p>
         </div>
         {products.length > 0 ? <TryOn3D fit={fit} products={products} look={look} onLook={change} /> : <p className="text-sm text-neutral-500">Loading the clothes…</p>}
       </div>

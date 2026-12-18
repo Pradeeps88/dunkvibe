@@ -1,13 +1,17 @@
 'use client';
-// 3D try-on: a mannequin with the shopper's measurements, wearing a chosen tee and jeans in a chosen size. Drag or let it
-// spin to see all round, or switch on "Turn with me" and it turns as they turn in front of the camera.
+// 3D try-on: a figure with the shopper's measurements and proportions (and, if they add it, their face, skin tone and
+// hair colour), wearing a chosen tee and jeans in a chosen size. Drag or let it spin to see all round, or switch on
+// "Turn with me" and it turns as they turn in front of the camera.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import type { Product } from '@/lib/api';
 import { FitProfile, pickFor, Size, SIZES } from '@/lib/fit';
-import { BodyData, dressBody, fitControls, FitNote, GarmentKind, loadBody, normals, Sex, shapeBody } from '@/lib/body3d';
+import { applyBuild, BodyData, dressBody, fitControls, FitNote, GarmentKind, loadBody, normals, Sex, shapeBody } from '@/lib/body3d';
+import { clearFace, fitFace, loadFace, loadFaceTris, SavedFace, saveFace } from '@/lib/face3d';
+import FaceCapture from '@/components/FaceCapture';
+import PhotoReal from '@/components/PhotoReal';
 import { bodyYaw, loadEngine } from '@/lib/bodyscan';
 
 export type Look = { tee: string; jeans: 'straight' | 'baggy'; teeSize?: Size; jeansSize?: Size };
@@ -51,6 +55,13 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
   const [follow, setFollow] = useState(false);
   const [followMsg, setFollowMsg] = useState('');
   const [notes, setNotes] = useState<{ tee: FitNote[]; jeans: FitNote[] }>({ tee: [], jeans: [] });
+  const [face, setFace] = useState<SavedFace | null>(null);
+  const [faceTris, setFaceTris] = useState<number[] | null>(null);
+  const [capturing, setCapturing] = useState(false);
+  const [faceMsg, setFaceMsg] = useState('');
+  useEffect(() => { setFace(loadFace()); }, []);
+  useEffect(() => { if (face && !faceTris) loadFaceTris().then(setFaceTris).catch(() => setFaceMsg("Your face couldn't load. Check your connection.")); }, [face, faceTris]);
+  const faceTex = useMemo(() => { if (!face || typeof document === 'undefined') return null; const t = new THREE.TextureLoader().load(face.atlas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }, [face]);
   const world = useRef<{ scene: THREE.Scene; group: THREE.Group; controls: OrbitControls; set: (g: THREE.Object3D[]) => void; yaw: number | null } | null>(null);
 
   const tees = products.filter((p) => p.category.slug === 't-shirts');
@@ -113,7 +124,7 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
   useEffect(() => {
     const w = world.current; if (!w || !data || !textures) return;
     const { controls: c, scale } = fitControls(data, sex, { height: fit.height, chest: fit.chest, waist: fit.waist, hip: fit.hip });
-    const body = shapeBody(data, sex, c, scale), faces = data.get('faces') as Uint16Array;
+    const body = applyBuild(data, sex, shapeBody(data, sex, c, scale), scale, fit.build), faces = data.get('faces') as Uint16Array;
     const H = fit.height;
     const mesh = (pos: Float32Array, idx: Uint16Array, mat: THREE.Material, uv?: Float32Array, colours?: Float32Array) => {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
@@ -124,9 +135,29 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
     };
     const paint = (n: number, note: Uint8Array, list: FitNote[]) => { const col = new Float32Array(n * 3), tmp = new THREE.Color(); for (let i = 0; i < n; i++) { tmp.set(FEEL_COLOUR[(list[note[i]] ?? list[0]).feel]).convertSRGBToLinear(); col.set([tmp.r, tmp.g, tmp.b], i * 3); } return col; };
     const n = body.length / 3;
-    const mannequin = mesh(body, faces, new THREE.MeshStandardMaterial({ color: '#e9e3db', roughness: 0.6, metalness: 0 }));
     const kind: GarmentKind = look.jeans;
     const jd = dressBody(data, body, kind, jeansSize as Size, fit);
+    // Their face: fitted to the head (which moves back behind it), with skin tone and hair colour from the same pictures.
+    const extra: THREE.Object3D[] = [];
+    let skin = new THREE.Color('#e9e3db');
+    if (face && faceTris && faceTex) {
+      const fd = fitFace(data, sex, body, scale, face, faceTris);
+      skin = new THREE.Color().setRGB(face.skin[0] / 255, face.skin[1] / 255, face.skin[2] / 255, THREE.SRGBColorSpace);
+      const g = new THREE.BufferGeometry(), pn = normals(fd.points, Uint16Array.from(faceTris)), nn = new Float32Array(faceTris.length * 3), col = new Float32Array(faceTris.length * 4);
+      faceTris.forEach((i, j) => { nn.set([pn[i * 3], pn[i * 3 + 1], pn[i * 3 + 2]], j * 3); col.set([1, 1, 1, fd.alpha[j]], j * 4); });
+      g.setAttribute('position', new THREE.BufferAttribute(fd.positions, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(fd.uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+      const fm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: faceTex, emissiveMap: faceTex, emissive: '#ffffff', emissiveIntensity: 0.22, roughness: 0.62, vertexColors: true, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }));
+      fm.castShadow = true; extra.push(fm);
+      if (fd.hair) {
+        const hc = new THREE.Color().setRGB(face.hair![0] / 255, face.hair![1] / 255, face.hair![2] / 255, THREE.SRGBColorSpace);
+        extra.push(mesh(fd.hair.positions, fd.hair.faces, new THREE.MeshStandardMaterial({ color: hc, roughness: 0.85, bumpMap: textures.knit, bumpScale: 0.4 })));
+      }
+    }
+    // Skin under the jeans takes the denim colour, so a gap in the cloth (the crotch seam of the mesh) never shows skin.
+    const under = new Float32Array(n * 3), jg = data.get('jeans.group') as Uint8Array, dn = new THREE.Color(map ? '#ffffff' : DENIM[look.jeans]).convertSRGBToLinear(), sk = skin.clone();
+    for (let i = 0; i < n; i++) { const c = jg[i] && body[i * 3 + 1] > H * 0.4 ? dn : sk; under.set([c.r, c.g, c.b], i * 3); }
+    const mannequin = mesh(body, faces, new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: face ? 0.55 : 0.6, metalness: 0 }), undefined, under);
     const jeansMat = new THREE.MeshStandardMaterial({ color: map ? '#ffffff' : DENIM[look.jeans], map: map ? null : textures.twill, roughness: 0.95, side: THREE.DoubleSide, vertexColors: map, polygonOffset: true, polygonOffsetFactor: -1 });
     if (!map) { textures.twill.repeat.set(1, 1); }
     const jeansMesh = mesh(jd.positions, jd.faces, jeansMat, tubeUV(jd.positions, 9), map ? paint(n, jd.note, jd.notes) : undefined);
@@ -134,7 +165,7 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
     const td = dressBody(data, jd.positions, 'tee', teeSize as Size, fit);
     const teeMat = new THREE.MeshPhysicalMaterial({ color: map ? '#ffffff' : teeColour(teeProduct), roughness: 0.92, sheen: 0.7, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffffff'), bumpMap: textures.knit, bumpScale: 0.6, side: THREE.DoubleSide, vertexColors: map, polygonOffset: true, polygonOffsetFactor: -2 });
     const teeMesh = mesh(td.positions, td.faces, teeMat, tubeUV(td.positions, 3), map ? paint(n, td.note, td.notes) : undefined);
-    const objs: THREE.Object3D[] = [mannequin, jeansMesh, teeMesh];
+    const objs: THREE.Object3D[] = [mannequin, jeansMesh, teeMesh, ...extra];
     // Logo on the left chest, as on the real tee.
     if (!map) {
       const logo = new THREE.TextureLoader().load('/brand/mark-white.png'); logo.colorSpace = THREE.SRGBColorSpace;
@@ -145,7 +176,7 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
     }
     w.set(objs);
     setNotes({ tee: td.notes, jeans: jd.notes });
-  }, [data, textures, fit, sex, look.tee, look.jeans, teeSize, jeansSize, map, teeProduct]);
+  }, [data, textures, fit, sex, look.tee, look.jeans, teeSize, jeansSize, map, teeProduct, face, faceTris, faceTex]);
 
   // Turn with me: the front camera watches which way they face and the figure turns to match, like a mirror.
   useEffect(() => {
@@ -175,6 +206,7 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
   const chip = (on: boolean) => `rounded-full border px-3.5 py-2 text-xs font-semibold transition ${on ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-300 bg-white hover:border-neutral-900'}`;
   if (failed) return <p className="rounded-2xl bg-neutral-100 p-6 text-sm text-neutral-600">3D needs a browser with WebGL. Your sizes above still apply.</p>;
   return (
+    <>
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="relative h-[68vh] max-h-[720px] min-h-[420px] overflow-hidden rounded-3xl bg-gradient-to-b from-[#f4f1ec] to-[#e7e1d8]">
         <div ref={box} className="absolute inset-0" aria-label="3D view of you wearing the selected outfit. Drag to turn." role="img" />
@@ -193,6 +225,16 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
         </div>
       </div>
       <div className="space-y-6">
+        <div className="rounded-2xl bg-neutral-50 p-4">
+          <p className="text-sm font-semibold">{face ? 'Your face is on the figure' : 'Put your face on the figure'}</p>
+          <p className="mt-1 text-xs leading-relaxed text-neutral-600">{face ? 'Shaped in 3D from your selfie, with your skin tone and hair colour. It stays on this device.' : 'A few seconds with your front camera, like trying on frames: look straight, then turn to each side. Stays on this device.'}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={() => setCapturing(true)} className={chip(!face)}>{face ? 'Retake' : 'Add my face'}</button>
+            {face && <button type="button" onClick={() => { clearFace(); setFace(null); }} className={chip(false)}>Remove my face</button>}
+          </div>
+          {faceMsg && <p className="mt-2 text-xs text-red-600" role="alert">{faceMsg}</p>}
+        </div>
+        {capturing && <FaceCapture onClose={() => setCapturing(false)} onDone={(f) => { setCapturing(false); setFace(f); setFaceMsg(saveFace(f) ? '' : "Your face is shown now but couldn't be saved on this device for next time."); }} />}
         <div>
           <p className="field-label">T-shirt</p>
           <div className="flex flex-wrap gap-2">{tees.map((p) => { const c = p.slug.split('-').pop()!; return (
@@ -217,5 +259,7 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
         </div>
       </div>
     </div>
+    <PhotoReal tee={teeProduct?.slug} jeans={jeansProduct?.slug} label={`the ${teeProduct?.name.replace('DV Essential Tee — ', '').toLowerCase() ?? ''} tee and ${look.jeans === 'baggy' ? 'baggy light blue' : 'straight fit blue'} jeans`} />
+    </>
   );
 }

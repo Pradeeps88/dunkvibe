@@ -1,5 +1,6 @@
 // The 3D figure for the try-on: a mannequin shaped to the shopper's height and measurements, and garments built around
 // it for a chosen size. Body data is made by scripts/build-body3d.py from the MakeHuman base mesh (CC0).
+import type { Trusted } from './bodyscan';
 import { JEANS_CHART, Size, TEE_CHART } from './fit';
 
 type ArrayInfo = { offset: number; type: string; scale?: number; count: number };
@@ -9,7 +10,9 @@ type Manifest = {
   fits: Record<'male' | 'female', { controls: string[]; coef: number[][] }>;
   spots: { teeLogo: number; jeansLogo: number };
   heights: { chest: number[]; waist: number; hip: number[]; crotch: number; knee: number; ankle: number };
+  anchors: Record<Sex, Record<Anchor, { v: number[]; o: number[] }>>;
 };
+export type Anchor = 'eyeL' | 'eyeR' | 'nose' | 'chin' | 'top' | 'shoulderL' | 'shoulderR' | 'hipL' | 'hipR';
 export type BodyData = { m: Manifest; get: (name: string) => Float32Array | Uint16Array | Uint8Array };
 export type Sex = 'male' | 'female';
 
@@ -72,6 +75,50 @@ export function shapeBody(d: BodyData, sex: Sex, c: Controls, scale: number): Fl
   return p;
 }
 
+/** A landmark on the shaped figure: the mean of the surface points it was tied to, plus its offset (scaled with the body). */
+export function anchorAt(d: BodyData, sex: Sex, p: Float32Array, name: Anchor, scale = 1): [number, number, number] {
+  const a = d.m.anchors[sex][name], o = [0, 0, 0];
+  for (const i of a.v) for (let k = 0; k < 3; k++) o[k] += p[i * 3 + k] / a.v.length;
+  return [o[0] + a.o[0] * scale, o[1] + a.o[1] * scale, o[2] + a.o[2] * scale];
+}
+
+// Typical shoulder-joint width and hip-joint height, as shares of height, across the figures the scan was tested on.
+const TYPICAL: Record<Sex, { shoulder: number; leg: number }> = { male: { shoulder: 0.2144, leg: 0.5344 }, female: { shoulder: 0.1937, leg: 0.5125 } };
+const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/**
+ * Gives the figure the shopper's shoulder width and leg length, as far as the scan's readings can be trusted: each is
+ * pulled towards typical by how reliable it proved, and kept within 2.5% of height of typical. Height stays exact.
+ */
+export function applyBuild(d: BodyData, sex: Sex, p: Float32Array, scale: number, b?: Trusted) {
+  if (!b) return p;
+  const n = p.length / 3, arm = d.get('arm') as Uint8Array;
+  let H = 0; for (let i = 0; i < n; i++) H = Math.max(H, p[i * 3 + 1]);
+  const goal = (v: number | undefined, mu: number) => v == null ? null : mu + Math.max(-0.025, Math.min(0.025, b.trust * (v - mu)));
+  const t = TYPICAL[sex];
+  // Legs: stretch below the hip joints and shrink above, or the reverse, with a smooth change through the hips.
+  const leg = goal(b.leg, t.leg);
+  if (leg != null) {
+    const hl = anchorAt(d, sex, p, 'hipL', scale)[1], hr = anchorAt(d, sex, p, 'hipR', scale)[1], yh = (hl + hr) / 2;
+    const s1 = (leg * H) / yh, s2 = (H - leg * H) / (H - yh), step = 0.5, N = Math.ceil(H / step) + 2, cum = new Float32Array(N + 1);
+    for (let k = 0; k < N; k++) cum[k + 1] = cum[k] + step * (s1 + (s2 - s1) * smooth(yh - 5, yh + 5, (k + 0.5) * step));
+    const fix = H / (cum[Math.floor(H / step)] + (cum[Math.floor(H / step) + 1] - cum[Math.floor(H / step)]) * ((H / step) % 1));
+    for (let i = 0; i < n; i++) { const f = p[i * 3 + 1] / step, k = Math.min(N - 1, Math.max(0, Math.floor(f))); p[i * 3 + 1] = (cum[k] + (cum[k + 1] - cum[k]) * (f - k)) * fix; }
+  }
+  // Shoulders: the arms move out or in as a whole; the upper chest and shoulder caps widen or narrow with them.
+  const sh = goal(b.shoulder, t.shoulder);
+  if (sh != null) {
+    const L = anchorAt(d, sex, p, 'shoulderL', scale), R = anchorAt(d, sex, p, 'shoulderR', scale);
+    const half = Math.abs(L[0] - R[0]) / 2, dx = (sh * H) / 2 - half, ys = (L[1] + R[1]) / 2;
+    for (let i = 0; i < n; i++) {
+      const y = p[i * 3 + 1], x = p[i * 3], a = arm[i] / 255;
+      const ramp = smooth(H * 0.62, ys - 2, y) * (1 - smooth(ys + 2, ys + H * 0.05, y));
+      p[i * 3] = x + Math.sign(x) * dx * a + (1 - a) * x * (dx / half) * ramp;
+    }
+  }
+  return p;
+}
+
 // ---- garments ------------------------------------------------------------------------------------------------------
 export type GarmentKind = 'tee' | 'straight' | 'baggy';
 /** Garment girths for each size (cm). Body ranges come from the size chart; the ease on top is the cut's. */
@@ -87,7 +134,7 @@ const feelOf = (ease: number, [close, right, relaxed, loose]: number[]): FitNote
 
 /**
  * Builds the garment around the body: each covered vertex is pushed outwards from the centre line of its part.
- * A tee hangs straight down from the chest; straight jeans fall straight from the knee; baggy jeans fall wide from the
+ * A tee skims down from the chest; straight jeans fall straight from the knee; baggy jeans fall wide from the
  * thigh. Returns positions for every vertex (only the garment's faces use them) and a 0-1 tightness per vertex.
  */
 export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, size: Size, girth: { chest: number; waist: number; hip: number }) {
@@ -95,16 +142,19 @@ export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, si
   const n = body.length / 3, out = Float32Array.from(body), tight = new Float32Array(n);
   let H = 0; for (let i = 0; i < n; i++) H = Math.max(H, body[i * 3 + 1]);
   const g = garmentGirths(kind, size), hts = d.m.heights;
+  // Lowest edge of the garment on this figure (the scan's leg length moves it), for its hem and how the tee hangs.
+  let hemY = Infinity; for (let i = 0; i < n; i++) if (tee ? group[i] === 1 : group[i]) hemY = Math.min(hemY, body[i * 3 + 1]);
   const notes: FitNote[] = [];
+  const line = new Float32Array(n * 3); // tee: the cloth's own line round its centre (centre x, centre z, radius)
   let ease: Record<number, number>;
   if (tee) {
     const e = g.chest! - girth.chest; notes.push({ part: 'Chest', ease: e, feel: feelOf(e, [2, 6, 14, 22]) });
-    ease = { 1: Math.max(0.25, e / (2 * Math.PI)), 2: 1.2, 3: 1.2 };
+    ease = { 1: Math.max(0.25, e / (2 * Math.PI)), 2: 0.7, 3: 0.7 };
   } else {
     const ew = g.waist! - girth.waist, eh = g.hip! - girth.hip;
     notes.push({ part: 'Waist', ease: ew, feel: feelOf(ew, [0, 2, 5, 8]) }, { part: 'Hips', ease: eh, feel: feelOf(eh, [1, 4, kind === 'baggy' ? 22 : 10, kind === 'baggy' ? 30 : 16]) });
     const seat = Math.max(0.25, eh / (2 * Math.PI));
-    ease = { 4: seat, 5: kind === 'baggy' ? 3.5 : 1.6, 6: kind === 'baggy' ? 3.5 : 1.6 };
+    ease = { 4: seat, 5: kind === 'baggy' ? 3.5 : 0.9, 6: kind === 'baggy' ? 3.5 : 0.9 };
     if (ew < 0) notes[0].feel = 'tight';
   }
   // Slices along the body: centre and outer radius by direction, per part, smoothed so the cloth doesn't follow every bump.
@@ -135,6 +185,15 @@ export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, si
         R[s * AZ + k] = Math.max(o[s * AZ + k] * 0.85, (2 * at(s, k) + at(s, k - 1) + at(s, k + 1) + at(s - 1, k) + at(s + 1, k)) / 6);
       }
     }
+    // A blurred copy (averages, not maxima): the cloth's own line, which passes over small bumps such as the bust points.
+    const A = Float32Array.from(R);
+    for (let pass = 0; pass < 12; pass++) {
+      const o = Float32Array.from(A);
+      for (let s = 0; s < S; s++) for (let k = 0; k < AZ; k++) {
+        const at = (ss: number, kk: number) => o[Math.min(S - 1, Math.max(0, ss)) * AZ + ((kk + AZ) % AZ)];
+        A[s * AZ + k] = (2 * at(s, k) + at(s, k - 1) + at(s, k + 1) + at(s - 1, k) + at(s + 1, k)) / 6;
+      }
+    }
     const e = ease[part];
     // Drape: below a level the cloth keeps the widest radius above it instead of following the body in.
     const from = part === 1 ? Math.floor(fy(H * hts.chest[1])) : part === 4 ? -1 : Math.floor(fy(H * (kind === 'baggy' ? hts.crotch - 0.03 : hts.knee)));
@@ -153,7 +212,13 @@ export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, si
     for (const i of idx) {
       const q = polar(i), y = body[i * 3 + 1];
       let target = q.r + e;
-      if (from >= 0 && fy(y) <= from + 1) target = smax(target, look(fall, y, q.a) + e);
+      // A tee follows the blurred line, so it passes over small bumps rather than outlining them, and only
+      // partly hangs from the chest: it skims the waist, then falls straight over the seat so it never shows the crotch.
+      if (part === 1) { target = smax(q.r + 0.1, look(A, y, q.a) + e, 0.6); line.set([q.x0, q.z0, look(A, y, q.a) + e], i * 3); }
+      if (from >= 0 && fy(y) <= from + 1) {
+        const hang = look(fall, y, q.a) + e, w = part === 1 ? 0.35 + 0.65 * (1 - Math.min(1, Math.max(0, (y - hemY - H * 0.045) / (H * 0.07)))) : 1;
+        target = smax(target, target + (hang - target) * w);
+      }
       const k = target / q.r;
       out[i * 3] = q.x0 + (body[i * 3] - q.x0) * k; out[i * 3 + 2] = q.z0 + (body[i * 3 + 2] - q.z0) * k;
     }
@@ -176,6 +241,16 @@ export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, si
       disp = nd;
     }
     nb.forEach((list, i) => { if (list) for (let k = 0; k < 3; k++) out[i * 3 + k] = body[i * 3 + k] + disp[i * 3 + k]; });
+  }
+  // Smoothing the offset brings back the body's small bumps; the tee is held out to its own line again afterwards.
+  if (tee) for (let i = 0; i < n; i++) if (group[i] === 1 && line[i * 3 + 2]) {
+    const [x0, z0, r0] = [line[i * 3], line[i * 3 + 1], line[i * 3 + 2]], dx = out[i * 3] - x0, dz = out[i * 3 + 2] - z0, r = Math.hypot(dx, dz) || 1e-3;
+    const k = smax(r, r0, 0.6) / r; out[i * 3] = x0 + dx * k; out[i * 3 + 2] = z0 + dz * k;
+  }
+  // Straight hems: the last row of a tee and the ankles of jeans are cut level rather than following the mesh's steps.
+  for (let i = 0; i < n; i++) {
+    if (tee && group[i] === 1 && out[i * 3 + 1] < hemY + H * 0.015) out[i * 3 + 1] = hemY + H * 0.015;
+    if (!tee && group[i] && out[i * 3 + 1] < hemY + H * 0.015) out[i * 3 + 1] = hemY + H * 0.015;
   }
   // which fit note each vertex shows on the fit map: jeans waistband rows use the waist note, the rest the hip note
   const note = new Uint8Array(n);

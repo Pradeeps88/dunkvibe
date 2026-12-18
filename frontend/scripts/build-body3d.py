@@ -5,7 +5,8 @@ Source: the MakeHuman base mesh, skeleton weights and shape targets (released CC
 https://github.com/makehumancommunity/makehuman (makehuman/data). Put base.obj, default.mhskel, default_weights.mhw and the
 targets listed in TARGETS into one folder and run:  python build-body3d.py <that folder> <frontend/public/fit3d>
 
-Output: a men's and a women's figure standing with arms slightly out, plus shape changes (weight, muscle, bust, waist,
+Output: a men's and a women's figure standing with arms slightly out, landmarks for fitting a face and the scan's
+proportions (eyes, chin, shoulder and hip joints), plus shape changes (weight, muscle, bust, waist,
 hips, belly) the site mixes to match a shopper's measurements, a quadratic model of how those changes move height and
 girths, and which parts of the body each garment covers.
 """
@@ -71,12 +72,26 @@ def put(name,a,kind):
         m=np.abs(a).max() or 1;scale=m/127;q=np.round(a/scale).astype(np.int8)
     off=sum(len(b) for b in blob);blob.append(q.tobytes());arrays[name]=dict(offset=off,type=kind,scale=scale,count=int(q.size))
     while sum(len(b) for b in blob)%4:blob.append(b'\0')
-rng=np.random.default_rng(0);fits={}
+rng=np.random.default_rng(0);fits={};anchors={}
+HEADW=wsum(['head']);LEGW={s:wsum(['upperleg01.'+s]) for s in 'LR'}
+def anchor(v,p,k=10,mask=None):
+    # a point inside or on the body, as the mean of nearby surface vertices plus an offset, so it follows any shape change
+    cand=used if mask is None else used[mask[used]]
+    d=np.sum((v[cand]-p)**2,1);idx=cand[np.argsort(d)[:k]]
+    return dict(v=[int(remap[i]) for i in idx],o=(p-v[idx].mean(0)).round(3).tolist())
 for sex in('male','female'):
     base=V+tgt(f'caucasian-{sex}-young');P=pose(base)
     d={'weightUp':tgt(f'universal-{sex}-young-averagemuscle-maxweight'),'weightDown':tgt(f'universal-{sex}-young-averagemuscle-minweight'),'muscle':tgt(f'universal-{sex}-young-maxmuscle-averageweight')}
     d.update({k:tgt(n) for k,n in SHARED})
     put(sex+'.base',P,'i16')
+    # landmarks for fitting a face to the head, and the joints the scan's proportions refer to
+    hm=HEADW>.5;hv=used[hm[used]];front=hv[np.argmax(P[hv,2])];eyes=[jt(P,f'eye.{s}____head') for s in 'LR']
+    mid=(eyes[0]+eyes[1])/2;mline=hv[np.abs(P[hv,0]-mid[0])<0.4]
+    chin=mline[np.argmin(np.where(P[mline,2]>mid[2]-2.5,P[mline,1],1e9))]
+    top=hv[np.argmax(P[hv,1])]
+    anchors[sex]=dict(eyeL=anchor(P,eyes[0],mask=hm),eyeR=anchor(P,eyes[1],mask=hm),nose=anchor(P,P[front],1),chin=anchor(P,P[chin],1),top=anchor(P,P[top],1),
+      shoulderL=anchor(P,jt(P,'upperarm01.L____head')),shoulderR=anchor(P,jt(P,'upperarm01.R____head')),
+      hipL=anchor(P,jt(P,'upperleg01.L____head')),hipR=anchor(P,jt(P,'upperleg01.R____head')))
     D={k:pose(base+x)-P for k,x in d.items()}
     for k,x in D.items():put(f'{sex}.{k}',x,'i8')
     # how the shape controls move height and girths: quadratic fit on random mixes
@@ -112,13 +127,14 @@ def raw(name,a,dtype):
     q=np.ascontiguousarray(a,dtype=dtype);off=sum(len(b) for b in blob);blob.append(q.tobytes());arrays[name]=dict(offset=off,type=np.dtype(dtype).name,count=int(q.size))
     while sum(len(b) for b in blob)%4:blob.append(b'\0')
 raw('faces',remap[T].reshape(-1),np.uint16)
+raw('arm',np.round(np.clip(armv,0,1)[used]*255),np.uint8);raw('head',np.round(np.clip(HEADW,0,1)[used]*255),np.uint8)
 raw('tee.faces',faces(tee).reshape(-1),np.uint16);raw('tee.group',tg[used],np.uint8)
 raw('jeans.faces',faces(jeans).reshape(-1),np.uint16);raw('jeans.group',jg[used],np.uint8)
 # logo spots, as vertex numbers: left chest of the tee, right front of the jeans by the waistband
 def near(pt):return int(remap[used[np.argmin(np.sum((P[used]-pt)**2,1))]])
 front=P[used][:,2].max()
 chest=near([-0.09*H,P[used,1].min()+.72*H,front]);pocket=near([0.075*H,P[used,1].min()+.54*H,front])
-json.dump(dict(vertices=int(len(used)),arrays=arrays,fits=fits,spots=dict(teeLogo=chest,jeansLogo=pocket),
+json.dump(dict(vertices=int(len(used)),arrays=arrays,fits=fits,anchors=anchors,spots=dict(teeLogo=chest,jeansLogo=pocket),
   heights=dict(chest=[.70,.755],waist=.602,hip=[.49,.545],crotch=crotch,knee=.285,ankle=.045)),open(f'{out}/body.json','w'))
 open(f'{out}/body.bin','wb').write(b''.join(blob))
 print('wrote',sum(len(b) for b in blob)//1024,'KB')

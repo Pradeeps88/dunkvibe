@@ -1,7 +1,7 @@
 // Size chart and fit advice. The chart holds BODY measurements in cm (not garment measurements): a size fits a body
 // between its two numbers. Change the numbers here and both the size guide and the scan follow.
 import type { Product } from './api';
-import type { Front, Side } from './bodyscan';
+import { trusted, type Front, type Side, type Trusted } from './bodyscan';
 export type Girths = { chest?: number; waist?: number; hip?: number };
 
 export const SIZES = ['S', 'M', 'L', 'XL', 'XXL'] as const;
@@ -17,7 +17,7 @@ export const JEANS_CHART: Record<Size, { waist: Range; hip: Range }> = {
 
 export type Feel = 'fitted' | 'regular' | 'roomy';
 export type Body = { chest: number; waist: number; hip: number };
-export type FitProfile = Body & { height: number; weight: number; feel: Feel; shape: Shape; source: 'scan' | 'photos' | 'typed'; sure: boolean; err: number; at: number };
+export type FitProfile = Body & { height: number; weight: number; feel: Feel; shape: Shape; source: 'scan' | 'photos' | 'typed'; sure: boolean; err: number; at: number; build?: Trusted };
 
 export type Pick = { size: Size | null; between?: Size; outside?: 'small' | 'large' };
 /** Position on a chart: 0 = bottom of S, 1 = bottom of M ... 5 = top of XXL. */
@@ -100,7 +100,7 @@ export function typical(height: number, weight: number, shape: Shape = ''): Body
 export const plausible = (b: Body) => b.chest > 65 && b.chest < 160 && b.waist > 52 && b.waist < 160 && b.hip > 70 && b.hip < 165;
 const round = (b: Body): Body => ({ chest: Math.round(b.chest), waist: Math.round(b.waist), hip: Math.round(b.hip) });
 /** Sizes as shares of height. A full turn also gives girths; a reading it couldn't take is left out. */
-export type Scan = { front: Partial<Front>; side: Partial<Side>; girth?: Girths };
+export type Scan = { front: Partial<Front>; side: Partial<Side>; girth?: Girths; build?: Trusted };
 
 /**
  * Turns a scan into chest, waist and hip girths. A reading far from what's normal for the person's height and weight is
@@ -124,7 +124,9 @@ export function buildProfile(base: { height: number; weight: number; feel: Feel;
   const turn = scan.girth && (['chest', 'waist', 'hip'] as const).map((k, i) => steady(scan.girth![k] && scan.girth![k]! * h, dot(GEXPECT[i], ex), GEXPECT_SD[i]));
   const key = (turn ? 'all' : 'scan') + (shape ? '+sex' : '');
   const x = [...baseRow(h, w), ...f, ...(turn ?? []), ...(shape ? [women(shape)] : [])], M = MODEL[key];
-  return { ...base, ...round({ chest: dot(M[0], x), waist: dot(M[1], x), hip: dot(M[2], x) }), source, sure: odd === 0, err: err(key, shape), at: Date.now() };
+  // Shoulder width and leg length shape the 3D figure only; sizes come from the girths above.
+  const build = scan.build ?? (scan.front.shoulder || scan.front.leg ? trusted({ shoulder: scan.front.shoulder, leg: scan.front.leg }, 'front') : undefined);
+  return { ...base, ...round({ chest: dot(M[0], x), waist: dot(M[1], x), hip: dot(M[2], x) }), source, sure: odd === 0, err: err(key, shape), at: Date.now(), build };
 }
 const err = (key: string, shape: Shape) => {
   const e = ERR80[key] ?? ERR80[key.replace('+sex', '')], pick = (k: 'chest' | 'waist' | 'hip') => (shape === 'women' ? e[k].f : shape === 'men' ? e[k].m : Math.max(e[k].m, e[k].f));
