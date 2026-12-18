@@ -199,7 +199,7 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
     if (mannequin) { // display pose: arms hang a little away from the body, so the tee falls clear of them
       const arm = data.get('arm') as Uint8Array, sl = anchorAt(data, bsex, body, 'shoulderL', scale), sr = anchorAt(data, bsex, body, 'shoulderR', scale);
       for (let i = 0; i < arm.length; i++) if (arm[i]) {
-        const s0 = body[i * 3] * sl[0] > 0 ? sl : sr, t = (Math.sign(s0[0]) * 8 * Math.PI / 180) * (arm[i] / 255), dx = body[i * 3] - s0[0], dy = body[i * 3 + 1] - s0[1];
+        const s0 = body[i * 3] * sl[0] > 0 ? sl : sr, t = (Math.sign(s0[0]) * 6 * Math.PI / 180) * (arm[i] / 255), dx = body[i * 3] - s0[0], dy = body[i * 3 + 1] - s0[1];
         body[i * 3] = s0[0] + dx * Math.cos(t) - dy * Math.sin(t); body[i * 3 + 1] = s0[1] + dx * Math.sin(t) + dy * Math.cos(t);
       }
     }
@@ -216,7 +216,7 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
     const kind: GarmentKind = look.jeans;
     const jd = dressBody(data, body, kind, jeansSize as Size, fit);
     // The tee goes over the jeans: drape it on the dressed figure.
-    const td = dressBody(data, jd.positions, 'tee', teeSize as Size, fit, true, mannequin); // the tee's own straight cut; loose on the mannequin, as in the product photos
+    const td = dressBody(data, mannequin ? body : jd.positions, 'tee', teeSize as Size, fit, true, mannequin); // on the mannequin it hangs from the body, straight past the jeans' waist // the tee's own straight cut; loose on the mannequin, as in the product photos
     // Jeans under the tee are never seen; leaving them out stops the waistband poking through the tee's hem.
     let teeHem = Infinity; { const tg = data.get('tee.group') as Uint8Array; for (let i = 0; i < n; i++) if (tg[i] === 1) teeHem = Math.min(teeHem, td.positions[i * 3 + 1]); }
     const jFaces = Uint16Array.from((Array.from(jd.faces) as number[]).filter((_, k, a) => { const f = k - (k % 3); return Math.max(jd.positions[a[f] * 3 + 1], jd.positions[a[f + 1] * 3 + 1], jd.positions[a[f + 2] * 3 + 1]) < teeHem + 0.4; }));

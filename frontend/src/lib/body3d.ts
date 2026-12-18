@@ -255,7 +255,7 @@ export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, si
         let base = look(A, y, q.a) * (1 - nk) + look(Env, y, q.a) * nk + e;
         if (fy(y) <= from + 1) base = Math.max(base, look(fallA, y, q.a) + e);
         const side = Math.abs(body[i * 3] - q.x0) / q.r, up = Math.min(1, Math.max(0, (H * 0.855 - y) / (H * 0.08)));
-        target = Math.max(base + 2.6 * up * (0.55 + 0.75 * side * side), q.r + 0.4);
+        target = Math.max(base + 1.1 * up * (0.5 + 0.7 * side * side), q.r + 0.4); // a regular fit: clear of the body, not baggy
         line.set([q.x0, q.z0, target], i * 3);
       }
       const k = target / q.r;
@@ -269,7 +269,7 @@ export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, si
     const top: Record<number, number> = { 2: -Infinity, 3: -Infinity };
     for (let i = 0; i < n; i++) if (group[i] === 2 || group[i] === 3) top[group[i]] = Math.max(top[group[i]], body[i * 3 + 1]);
     for (let i = 0; i < n; i++) if (group[i] === 2 || group[i] === 3) {
-      const t = Math.min(1, Math.max(0, (top[group[i]] - body[i * 3 + 1]) / (H * 0.13))), e = loose ? 2.6 + 3.6 * t : boxy ? 1.1 + 2.6 * t * t : ease[2];
+      const t = Math.min(1, Math.max(0, (top[group[i]] - body[i * 3 + 1]) / (H * 0.13))), e = loose ? 1.3 + 1.7 * t : boxy ? 1.1 + 2.6 * t * t : ease[2];
       for (let k = 0; k < 3; k++) out[i * 3 + k] = body[i * 3 + k] + nrm[i * 3 + k] * e;
     }
   }
