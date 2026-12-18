@@ -6,16 +6,29 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Product } from '@/lib/api';
 import { FitProfile, pickFor, Size, SIZES } from '@/lib/fit';
-import { applyBuild, BodyData, dressBody, fitControls, FitNote, GarmentKind, loadBody, normals, Sex, shapeBody } from '@/lib/body3d';
+import { anchorAt, applyBuild, BodyData, refine, dressBody, fitControls, FitNote, GarmentKind, loadBody, normals, Sex, shapeBody } from '@/lib/body3d';
 import { clearFace, fitFace, loadFace, loadFaceTris, SavedFace, saveFace } from '@/lib/face3d';
 import FaceCapture from '@/components/FaceCapture';
 import PhotoReal from '@/components/PhotoReal';
 import { bodyYaw, loadEngine } from '@/lib/bodyscan';
+import { ghostUV, GhostRef, loadGhost, sideCover } from '@/lib/ghost';
 
 export type Look = { tee: string; jeans: 'straight' | 'baggy'; teeSize?: Size; jeansSize?: Size };
 const DENIM: Record<'straight' | 'baggy', string> = { straight: '#56739a', baggy: '#93aecb' };
+// The catalogue views: a three-quarter hero, then front, back, side, and close-ups of the neckline and the print.
+type View = { name: string; az: number; ph: number; d: number; at: 'body' | 'neck' | 'print' };
+const VIEWS: View[] = [
+  { name: 'Three-quarter', az: 0.6, ph: 1.47, d: 3.05, at: 'body' },
+  { name: 'Front', az: 0, ph: 1.5, d: 3.05, at: 'body' },
+  { name: 'Back', az: Math.PI, ph: 1.5, d: 3.05, at: 'body' },
+  { name: 'Side', az: Math.PI / 2, ph: 1.5, d: 3.05, at: 'body' },
+  { name: 'Neckline', az: 0.22, ph: 1.22, d: 0.62, at: 'neck' },
+  { name: 'Print', az: 0.3, ph: 1.45, d: 0.4, at: 'print' },
+];
+type Frame = { H: number; neck: THREE.Vector3; print: THREE.Vector3 };
 const FEEL_COLOUR: Record<FitNote['feel'], string> = { tight: '#e5484d', close: '#f5a524', 'just right': '#30a46c', relaxed: '#3e9bd6', loose: '#8e4ec6' };
 
 const teeColour = (p?: Product) => p?.color && /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#222222';
@@ -50,7 +63,9 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
   const cam = useRef<HTMLVideoElement>(null);
   const [data, setData] = useState<BodyData | null>(null);
   const [failed, setFailed] = useState(false);
-  const [spin, setSpin] = useState(true);
+  const [spin, setSpin] = useState(false);
+  const [shots, setShots] = useState<string[]>([]);
+  const [view, setView] = useState(0);
   const [map, setMap] = useState(false);
   const [follow, setFollow] = useState(false);
   const [followMsg, setFollowMsg] = useState('');
@@ -59,10 +74,25 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
   const [faceTris, setFaceTris] = useState<number[] | null>(null);
   const [capturing, setCapturing] = useState(false);
   const [faceMsg, setFaceMsg] = useState('');
-  useEffect(() => { setFace(loadFace()); }, []);
+  const [mannequin, setMannequin] = useState(true); // a men's display mannequin; off shows their own figure (and face)
+  type Gref = { ref: GhostRef; front: THREE.Texture; back: THREE.Texture; side: THREE.Texture; frontO: THREE.Texture; backO: THREE.Texture; logo: THREE.Texture; teeSide: THREE.Texture; teeSideO: THREE.Texture };
+  const [gref, setGref] = useState<Gref | null>(null);
+  useEffect(() => { const f = loadFace(); setFace(f); if (f) setMannequin(false); }, []);
+  // Real cloth from a studio photo of the outfit; until it loads (or if it can't) the cloth is drawn.
+  useEffect(() => {
+    let live = true;
+    loadGhost().then((ref) => {
+      const tex = (u: string) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(u, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; ok(t); }, undefined, no));
+      return Promise.all(['front', 'back', 'side', 'front-o', 'back-o', 'tee-side', 'tee-side-o'].map((n) => tex(`/fit3d/ghost-${n}.jpg`)).concat(tex('/fit3d/ghost-logo.png'))).then(([front, back, side, frontO, backO, teeSide, teeSideO, logo]) => {
+        for (const t of [side, teeSide, teeSideO]) t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
+        if (live) setGref({ ref, front, back, side, frontO, backO, logo, teeSide, teeSideO });
+      });
+    }).catch(() => {});
+    return () => { live = false; };
+  }, []);
   useEffect(() => { if (face && !faceTris) loadFaceTris().then(setFaceTris).catch(() => setFaceMsg("Your face couldn't load. Check your connection.")); }, [face, faceTris]);
   const faceTex = useMemo(() => { if (!face || typeof document === 'undefined') return null; const t = new THREE.TextureLoader().load(face.atlas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }, [face]);
-  const world = useRef<{ scene: THREE.Scene; group: THREE.Group; controls: OrbitControls; set: (g: THREE.Object3D[]) => void; yaw: number | null } | null>(null);
+  const world = useRef<{ scene: THREE.Scene; group: THREE.Group; controls: OrbitControls; set: (g: THREE.Object3D[]) => void; yaw: number | null; frame: (f: Frame) => string[]; go: (i: number) => void } | null>(null);
 
   const tees = products.filter((p) => p.category.slug === 't-shirts');
   const jeans = products.filter((p) => p.category.slug === 'jeans');
@@ -80,26 +110,53 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
     let renderer: THREE.WebGLRenderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch { setFailed(true); return; }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+    renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
     el.appendChild(renderer.domElement); renderer.domElement.className = 'h-full w-full touch-pan-y';
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(26, 1, 10, 3000);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false; controls.enableDamping = true; controls.minPolarAngle = Math.PI * 0.32; controls.maxPolarAngle = Math.PI * 0.56;
-    controls.minDistance = 260; controls.maxDistance = 720; controls.autoRotateSpeed = 2.2;
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xcfc6b8, 1.5));
-    const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(220, 420, 320); key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -120, right: 120, top: 220, bottom: -10, near: 100, far: 1200 }); key.shadow.bias = -0.0005;
+    controls.minDistance = 50; controls.maxDistance = 720; controls.autoRotateSpeed = 2.2;
+    // Studio light: a soft room for reflections and fill, a large key from the front left, a cool rim behind.
+    const pmrem = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment();
+    scene.environment = pmrem.fromScene(room, 0.04).texture; scene.environmentIntensity = 0.55; room.dispose();
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xe8e4dc, 0.7));
+    const key = new THREE.DirectionalLight(0xffffff, 2.1); key.position.set(-240, 430, 330); key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -120, right: 120, top: 220, bottom: -10, near: 100, far: 1200 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.6;
     scene.add(key);
-    const fill = new THREE.DirectionalLight(0xfff4e6, 0.7); fill.position.set(-320, 220, 240); scene.add(fill);
-    const rim = new THREE.DirectionalLight(0xffffff, 1.4); rim.position.set(0, 320, -420); scene.add(rim);
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(110, 64), new THREE.ShadowMaterial({ opacity: 0.18 }));
+    const fill = new THREE.DirectionalLight(0xfff8f0, 0.55); fill.position.set(330, 200, 260); scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xf2f6ff, 1.1); rim.position.set(60, 340, -420); scene.add(rim);
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(160, 64), new THREE.ShadowMaterial({ opacity: 0.1 }));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
     const group = new THREE.Group(); scene.add(group);
+    // Views: where the camera sits for each catalogue view, eased there when one is picked.
+    let fr: Frame | null = null, goal: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
+    const place = (v: View) => {
+      const f = fr!, t = v.at === 'neck' ? f.neck : v.at === 'print' ? f.print : new THREE.Vector3(0, f.H * 0.52, 0), d = v.d * f.H;
+      return { target: t.clone(), pos: new THREE.Vector3(Math.sin(v.ph) * Math.sin(v.az), Math.cos(v.ph), Math.sin(v.ph) * Math.cos(v.az)).multiplyScalar(d).add(t) };
+    };
+    controls.addEventListener('start', () => { goal = null; });
     const w = { scene, group, controls, yaw: null as number | null, set: (objs: THREE.Object3D[]) => {
       for (const o of [...group.children]) { group.remove(o); o.traverse((x) => { const m = x as THREE.Mesh; m.geometry?.dispose(); const mat = m.material as THREE.Material | undefined; mat?.dispose?.(); }); }
       objs.forEach((o) => group.add(o));
-    } };
+    },
+    // New figure: the first time, start on the hero view; each time, render the catalogue views as stills.
+    frame: (f: Frame) => {
+      const first = !fr; fr = f;
+      if (first) { const p = place(VIEWS[0]); camera.position.copy(p.pos); controls.target.copy(p.target); controls.update(); }
+      const c2 = camera.clone(), out: string[] = [], cv = document.createElement('canvas'), W = renderer.domElement.width, Hh = renderer.domElement.height;
+      const tw = Math.round(Math.min(W, Hh * 0.75)); cv.width = 360; cv.height = 480;
+      const g = cv.getContext('2d'); if (!g) return out;
+      const spun = group.rotation.y; group.rotation.y = 0;
+      for (const v of VIEWS) {
+        const p = place(v); c2.position.copy(p.pos); c2.lookAt(p.target); c2.updateMatrixWorld();
+        renderer.render(scene, c2); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 360, 480);
+        g.drawImage(renderer.domElement, (W - tw) / 2, 0, tw, Hh, 0, 0, 360, 480); out.push(cv.toDataURL('image/jpeg', 0.88));
+      }
+      group.rotation.y = spun; renderer.render(scene, camera);
+      return out;
+    },
+    go: (i: number) => { if (fr) goal = place(VIEWS[i]); } };
     world.current = w;
     const size = () => { const { clientWidth: cw, clientHeight: ch } = el; renderer.setSize(cw, ch, false); camera.aspect = cw / ch; camera.updateProjectionMatrix(); };
     const ro = new ResizeObserver(size); ro.observe(el); size();
@@ -111,10 +168,14 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
         const target = (-w.yaw * Math.PI) / 180, d = Math.atan2(Math.sin(target - group.rotation.y), Math.cos(target - group.rotation.y));
         group.rotation.y += d * 0.18;
       }
+      if (goal) {
+        camera.position.lerp(goal.pos, 0.12); controls.target.lerp(goal.target, 0.12);
+        if (camera.position.distanceTo(goal.pos) < 0.5) goal = null;
+      }
       controls.update(); renderer.render(scene, camera);
     };
     loop();
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); controls.dispose(); w.set([]); renderer.dispose(); renderer.domElement.remove(); world.current = null; };
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); controls.dispose(); w.set([]); scene.environment?.dispose(); pmrem.dispose(); renderer.dispose(); renderer.domElement.remove(); world.current = null; };
   }, [data]);
 
   useEffect(() => { if (world.current) world.current.controls.autoRotate = spin && !follow; }, [spin, follow, data]);
@@ -123,10 +184,19 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
   const textures = useMemo(() => (typeof document === 'undefined' ? null : fabricTextures()), []);
   useEffect(() => {
     const w = world.current; if (!w || !data || !textures) return;
-    const { controls: c, scale } = fitControls(data, sex, { height: fit.height, chest: fit.chest, waist: fit.waist, hip: fit.hip });
-    const body = applyBuild(data, sex, shapeBody(data, sex, c, scale), scale, fit.build), faces = data.get('faces') as Uint16Array;
+    // The display mannequin is a man's figure at their height and girths; their own figure follows their own shape.
+    const bsex: Sex = mannequin ? 'male' : sex;
+    const { controls: c, scale } = fitControls(data, bsex, { height: fit.height, chest: fit.chest, waist: fit.waist, hip: mannequin ? Math.min(fit.hip, fit.chest) : fit.hip });
+    const body = applyBuild(data, bsex, shapeBody(data, bsex, c, scale), scale, fit.build), faces = data.get('faces') as Uint16Array;
+    if (mannequin) { // display pose: arms hang a little away from the body, so the tee falls clear of them
+      const arm = data.get('arm') as Uint8Array, sl = anchorAt(data, bsex, body, 'shoulderL', scale), sr = anchorAt(data, bsex, body, 'shoulderR', scale);
+      for (let i = 0; i < arm.length; i++) if (arm[i]) {
+        const s0 = body[i * 3] * sl[0] > 0 ? sl : sr, t = (Math.sign(s0[0]) * 14 * Math.PI / 180) * (arm[i] / 255), dx = body[i * 3] - s0[0], dy = body[i * 3 + 1] - s0[1];
+        body[i * 3] = s0[0] + dx * Math.cos(t) - dy * Math.sin(t); body[i * 3 + 1] = s0[1] + dx * Math.sin(t) + dy * Math.cos(t);
+      }
+    }
     const H = fit.height;
-    const mesh = (pos: Float32Array, idx: Uint16Array, mat: THREE.Material, uv?: Float32Array, colours?: Float32Array) => {
+    const mesh = (pos: Float32Array, idx: Uint16Array | Uint32Array, mat: THREE.Material, uv?: Float32Array, colours?: Float32Array) => {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
       g.setAttribute('normal', new THREE.BufferAttribute(normals(pos, idx), 3));
       if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
@@ -137,11 +207,16 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
     const n = body.length / 3;
     const kind: GarmentKind = look.jeans;
     const jd = dressBody(data, body, kind, jeansSize as Size, fit);
+    // The tee goes over the jeans: drape it on the dressed figure.
+    const td = dressBody(data, jd.positions, 'tee', teeSize as Size, fit, true, mannequin); // the tee's own straight cut; loose on the mannequin, as in the product photos
+    // Jeans under the tee are never seen; leaving them out stops the waistband poking through the tee's hem.
+    let teeHem = Infinity; { const tg = data.get('tee.group') as Uint8Array; for (let i = 0; i < n; i++) if (tg[i] === 1) teeHem = Math.min(teeHem, td.positions[i * 3 + 1]); }
+    const jFaces = Uint16Array.from((Array.from(jd.faces) as number[]).filter((_, k, a) => { const f = k - (k % 3); return Math.max(jd.positions[a[f] * 3 + 1], jd.positions[a[f + 1] * 3 + 1], jd.positions[a[f + 2] * 3 + 1]) < teeHem + 0.4; }));
     // Their face: fitted to the head (which moves back behind it), with skin tone and hair colour from the same pictures.
     const extra: THREE.Object3D[] = [];
-    let skin = new THREE.Color('#e9e3db');
-    if (face && faceTris && faceTex) {
-      const fd = fitFace(data, sex, body, scale, face, faceTris);
+    let skin = new THREE.Color(mannequin ? '#efebe5' : '#e9e3db');
+    if (face && faceTris && faceTex && !mannequin) {
+      const fd = fitFace(data, bsex, body, scale, face, faceTris);
       skin = new THREE.Color().setRGB(face.skin[0] / 255, face.skin[1] / 255, face.skin[2] / 255, THREE.SRGBColorSpace);
       const g = new THREE.BufferGeometry(), pn = normals(fd.points, Uint16Array.from(faceTris)), nn = new Float32Array(faceTris.length * 3), col = new Float32Array(faceTris.length * 4);
       faceTris.forEach((i, j) => { nn.set([pn[i * 3], pn[i * 3 + 1], pn[i * 3 + 2]], j * 3); col.set([1, 1, 1, fd.alpha[j]], j * 4); });
@@ -157,26 +232,86 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
     // Skin under the jeans takes the denim colour, so a gap in the cloth (the crotch seam of the mesh) never shows skin.
     const under = new Float32Array(n * 3), jg = data.get('jeans.group') as Uint8Array, dn = new THREE.Color(map ? '#ffffff' : DENIM[look.jeans]).convertSRGBToLinear(), sk = skin.clone();
     for (let i = 0; i < n; i++) { const c = jg[i] && body[i * 3 + 1] > H * 0.4 ? dn : sk; under.set([c.r, c.g, c.b], i * 3); }
-    const mannequin = mesh(body, faces, new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: face ? 0.55 : 0.6, metalness: 0 }), undefined, under);
+    let figure: THREE.Mesh;
+    if (mannequin) {
+      // A display mannequin: smooth matte fibreglass with a neck that ends in a level, closed top (the head folds down
+      // into the neck's outline, so there's no seam or opening), and no joints or fixings. Under the clothes it sits a
+      // little inside them, so it never shows through the cloth.
+      const sh = (anchorAt(data, bsex, body, 'shoulderL', scale)[1] + anchorAt(data, bsex, body, 'shoulderR', scale)[1]) / 2, chin = anchorAt(data, bsex, body, 'chin', scale)[1];
+      const cut = sh + (chin - sh) * 0.62, pos = Float32Array.from(body), B = 24, rim = new Float32Array(B);
+      let cx = 0, cz = 0, cn = 0;
+      for (let i = 0; i < n; i++) if (Math.abs(body[i * 3 + 1] - cut) < 1.5 && Math.abs(body[i * 3]) < H * 0.06) { cx += body[i * 3]; cz += body[i * 3 + 2]; cn++; }
+      cx /= cn || 1; cz /= cn || 1;
+      const bin = (i: number) => Math.floor(((Math.atan2(body[i * 3 + 2] - cz, body[i * 3] - cx) + Math.PI) / (2 * Math.PI)) * B) % B;
+      for (let i = 0; i < n; i++) if (Math.abs(body[i * 3 + 1] - cut) < 1.5 && Math.abs(body[i * 3]) < H * 0.06) rim[bin(i)] = Math.max(rim[bin(i)], Math.hypot(body[i * 3] - cx, body[i * 3 + 2] - cz));
+      for (let i = 0; i < n; i++) if (body[i * 3 + 1] > cut) {
+        const dx = body[i * 3] - cx, dz = body[i * 3 + 2] - cz, r = Math.hypot(dx, dz) || 1e-3, k = Math.min(1, (rim[bin(i)] || r) / r) * Math.max(0, 1 - (body[i * 3 + 1] - cut) / (H * 0.2));
+        pos[i * 3] = cx + dx * k; pos[i * 3 + 1] = cut; pos[i * 3 + 2] = cz + dz * k;
+      }
+      const vn = normals(body, faces), tg = data.get('tee.group') as Uint8Array;
+      for (let i = 0; i < n; i++) if (tg[i] || (jg[i] && body[i * 3 + 1] > H * 0.06)) for (let k = 0; k < 3; k++) pos[i * 3 + k] -= vn[i * 3 + k] * 0.9;
+      figure = mesh(pos, faces, new THREE.MeshPhysicalMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.46, clearcoat: 0.25, clearcoatRoughness: 0.55 }), undefined, under);
+    } else figure = mesh(body, faces, new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: face ? 0.55 : 0.6, metalness: 0 }), undefined, under);
     const jeansMat = new THREE.MeshStandardMaterial({ color: map ? '#ffffff' : DENIM[look.jeans], map: map ? null : textures.twill, roughness: 0.95, side: THREE.DoubleSide, vertexColors: map, polygonOffset: true, polygonOffsetFactor: -1 });
     if (!map) { textures.twill.repeat.set(1, 1); }
-    const jeansMesh = mesh(jd.positions, jd.faces, jeansMat, tubeUV(jd.positions, 9), map ? paint(n, jd.note, jd.notes) : undefined);
-    // The tee goes over the jeans: drape it on the dressed figure.
-    const td = dressBody(data, jd.positions, 'tee', teeSize as Size, fit);
+    const jeansMesh = mesh(jd.positions, jFaces, jeansMat, tubeUV(jd.positions, 9), map ? paint(n, jd.note, jd.notes) : undefined);
     const teeMat = new THREE.MeshPhysicalMaterial({ color: map ? '#ffffff' : teeColour(teeProduct), roughness: 0.92, sheen: 0.7, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffffff'), bumpMap: textures.knit, bumpScale: 0.6, side: THREE.DoubleSide, vertexColors: map, polygonOffset: true, polygonOffsetFactor: -2 });
     const teeMesh = mesh(td.positions, td.faces, teeMat, tubeUV(td.positions, 3), map ? paint(n, td.note, td.notes) : undefined);
-    const objs: THREE.Object3D[] = [mannequin, jeansMesh, teeMesh, ...extra];
+    let objs: THREE.Object3D[] = [figure, ...extra, jeansMesh, teeMesh];
+    let printAt: THREE.Vector3 | null = null, printOn: THREE.Mesh | null = null; // where the photo's print lands on this tee
+    const exact = /black/i.test(teeProduct?.slug ?? ''); // the colour the tee was photographed in: shown exactly as photographed
+    if (gref && !map) {
+      // Photo cloth: front from the photo, back from its clean copy, inside a shade darker, all on the same fitted shapes.
+      const lin = (hex: string) => new THREE.Color(hex).convertSRGBToLinear();
+      const dress = (pos: Float32Array, idx: Uint16Array | Uint32Array, group: Uint8Array, kind: 'tee' | 'jeans', tint: THREE.Color, inside: THREE.Color, offset: number, tex = { front: gref.front, back: gref.back, side: gref.side }) => {
+        const r = ghostUV(gref.ref, pos, idx, group, kind), outer = r.outward ? THREE.FrontSide : THREE.BackSide;
+        const skin = (faces: Uint16Array | Uint32Array, tex: THREE.Texture) => mesh(pos, faces, new THREE.MeshStandardMaterial({ map: tex, color: tint.clone().multiplyScalar(kind === 'tee' ? 0.9 : 0.78), emissive: tint.clone().multiplyScalar(kind === 'tee' ? 0.1 : 0.3), emissiveMap: tex, bumpMap: tex, bumpScale: kind === 'tee' ? 0.8 : 1.4, roughness: kind === 'tee' ? 0.9 : 0.96, side: outer, polygonOffset: true, polygonOffsetFactor: offset, polygonOffsetUnits: offset * 4 }), r.uv);
+        const parts: THREE.Object3D[] = [skin(r.front, tex.front), skin(r.back, tex.back)];
+        {
+          const sc = kind === 'jeans' ? sideCover(pos, idx, normals(pos, idx)) : sideCover(pos, idx, normals(pos, idx), [21, 30], (i) => group[i] === 1), g = new THREE.BufferGeometry(), col = new Float32Array(sc.alpha.length * 4);
+          sc.alpha.forEach((a, i) => col.set([1, 1, 1, a], i * 4));
+          g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(sc.faces, 1));
+          g.setAttribute('normal', new THREE.BufferAttribute(normals(pos, idx), 3)); g.setAttribute('uv', new THREE.BufferAttribute(sc.uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+          const st = kind === 'tee' ? 0.9 : 0.7, se = kind === 'tee' ? 0.08 : 0.22;
+          parts.push(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex.side, color: tint.clone().multiplyScalar(st), emissive: tint.clone().multiplyScalar(se), emissiveMap: tex.side, bumpMap: tex.side, bumpScale: 1, roughness: 0.96, side: outer, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: offset - 1, polygonOffsetUnits: (offset - 1) * 4 })));
+        }
+        return [...parts,
+          mesh(pos, idx, new THREE.MeshStandardMaterial({ color: inside, roughness: 1, side: r.outward ? THREE.BackSide : THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: offset, polygonOffsetUnits: offset * 4 }))];
+      };
+      const jTint = look.jeans === 'baggy' ? new THREE.Color(1, 1, 1) : (() => { const a = lin(DENIM.straight), b = lin(DENIM.baggy); return new THREE.Color(a.r / b.r, a.g / b.g, a.b / b.b); })();
+      const d = gref.ref.denim, denim = new THREE.Color().setRGB(d[0] / 255, d[1] / 255, d[2] / 255, THREE.SRGBColorSpace).multiply(jTint);
+      const tc = exact ? new THREE.Color(1, 1, 1) : lin(teeColour(teeProduct)).multiplyScalar(1 / 0.2158); // other colours: the photo's folds as a grey map, tinted
+      // smooth cloth: each garment refined twice, so outlines, folds and openings are curves, not facets
+      const smooth = (p: Float32Array, f: Uint16Array | Uint32Array, g: Uint8Array) => { const a = refine(p, f, g); return refine(a.positions, a.faces, a.labels); };
+      const js = smooth(jd.positions, jFaces, data.get('jeans.group') as Uint8Array), ts = smooth(td.positions, td.faces, data.get('tee.group') as Uint8Array);
+      const jParts = dress(js.positions, js.faces, js.labels, 'jeans', jTint, denim.clone().multiplyScalar(0.55), -1);
+      const tParts = dress(ts.positions, ts.faces, ts.labels, 'tee', tc, lin(teeColour(teeProduct)).multiplyScalar(0.6), -2, exact ? { front: gref.frontO, back: gref.backO, side: gref.teeSideO } : { front: gref.front, back: gref.back, side: gref.teeSide });
+      objs = [figure, ...extra, ...jParts, ...tParts];
+      { // the photo's print centre, found on the dressed tee through the same mapping
+        const r = ghostUV(gref.ref, ts.positions, ts.faces, ts.labels, 'tee'), g = gref.ref, u = (622 - g.x0) / g.w, v = 1 - (224 - g.teeTop) / g.h;
+        let best = -1, bd = Infinity;
+        for (let k = 0; k < r.front.length; k++) { const i = r.front[k], dd = (r.uv[i * 2] - u) ** 2 + (r.uv[i * 2 + 1] - v) ** 2; if (dd < bd) { bd = dd; best = i; } }
+        if (best >= 0) { printAt = new THREE.Vector3(ts.positions[best * 3], ts.positions[best * 3 + 1], ts.positions[best * 3 + 2]); printOn = tParts[0] as THREE.Mesh; }
+      }
+    }
     // Logo on the left chest, as on the real tee.
-    if (!map) {
-      const logo = new THREE.TextureLoader().load('/brand/mark-white.png'); logo.colorSpace = THREE.SRGBColorSpace;
-      const at = data.m.spots.teeLogo, pos = new THREE.Vector3(td.positions[at * 3], td.positions[at * 3 + 1], td.positions[at * 3 + 2] + 1);
-      const decal = new THREE.Mesh(new DecalGeometry(teeMesh, pos, new THREE.Euler(0, 0, 0), new THREE.Vector3(H * 0.045, H * 0.045, 12)),
-        new THREE.MeshStandardMaterial({ map: logo, transparent: true, depthTest: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: 0.8 }));
+    // the print sits on the wearer's left chest, as in the product photo
+    const at = data.m.spots.teeLogo, print = printAt ?? new THREE.Vector3(Math.abs(td.positions[at * 3]), td.positions[at * 3 + 1], td.positions[at * 3 + 2] + 1);
+    if (!map && !(gref && exact)) { // the exact tee carries its own print from the photo
+      const logo = gref ? gref.logo : new THREE.TextureLoader().load('/brand/mark-white.png'); logo.colorSpace = THREE.SRGBColorSpace;
+      const pos = print;
+      const decal = new THREE.Mesh(new DecalGeometry(printOn ?? teeMesh, pos, new THREE.Euler(0, 0, 0), gref ? new THREE.Vector3(H * 0.078, (H * 0.078) / 1.97, 24) : new THREE.Vector3(H * 0.045, H * 0.045, 12)),
+        (gref ? new THREE.MeshStandardMaterial({ map: logo, transparent: true, depthTest: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -16, roughness: 0.8 }) : new THREE.MeshStandardMaterial({ map: logo, transparent: true, depthTest: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: 0.8 })));
       objs.push(decal);
     }
+    for (const o of [figure, jeansMesh, teeMesh, ...extra]) if (!objs.includes(o)) { const m = o as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material)?.dispose?.(); }
     w.set(objs);
     setNotes({ tee: td.notes, jeans: jd.notes });
-  }, [data, textures, fit, sex, look.tee, look.jeans, teeSize, jeansSize, map, teeProduct, face, faceTris, faceTex]);
+    // the catalogue stills, once the cloth's pictures are in
+    let neckY = 0; { const tg = data.get('tee.group') as Uint8Array; for (let i = 0; i < n; i++) if (tg[i] === 1) neckY = Math.max(neckY, td.positions[i * 3 + 1]); }
+    const z = anchorAt(data, bsex, body, 'shoulderL', scale)[2];
+    if (gref || map) setShots(w.frame({ H, neck: new THREE.Vector3(0, neckY - 5, z), print }));
+  }, [data, textures, fit, sex, look.tee, look.jeans, teeSize, jeansSize, map, teeProduct, face, faceTris, faceTex, mannequin, gref]);
 
   // Turn with me: the front camera watches which way they face and the figure turns to match, like a mirror.
   useEffect(() => {
@@ -208,7 +343,8 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
   return (
     <>
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="relative h-[68vh] max-h-[720px] min-h-[420px] overflow-hidden rounded-3xl bg-gradient-to-b from-[#f4f1ec] to-[#e7e1d8]">
+      <div className="min-w-0">
+      <div className="relative h-[68vh] max-h-[720px] min-h-[420px] overflow-hidden rounded-3xl border border-neutral-100 bg-white">
         <div ref={box} className="absolute inset-0" aria-label="3D view of you wearing the selected outfit. Drag to turn." role="img" />
         {!data && <div className="absolute inset-0 flex items-center justify-center text-sm text-neutral-500">Building your 3D figure…</div>}
         <div className="pointer-events-none absolute left-4 top-4 rounded-full bg-white/80 px-3 py-1.5 text-[11px] font-semibold backdrop-blur">{fit.height} cm · {teeProduct?.name.replace('DV Essential Tee — ', '') ?? 'Tee'} {teeSize} · {look.jeans === 'baggy' ? 'Baggy' : 'Straight'} {jeansSize}</div>
@@ -221,8 +357,22 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
         <div className="absolute right-4 top-4 flex flex-col gap-2">
           <button type="button" onClick={() => setSpin((s) => !s)} aria-pressed={spin} className="rounded-full bg-white/85 px-3 py-1.5 text-[11px] font-semibold backdrop-blur hover:bg-white">{spin ? 'Pause spin' : 'Spin 360°'}</button>
           <button type="button" onClick={() => setFollow((f) => !f)} aria-pressed={follow} className={`rounded-full px-3 py-1.5 text-[11px] font-semibold backdrop-blur ${follow ? 'bg-neutral-900 text-white' : 'bg-white/85 hover:bg-white'}`}>{follow ? 'Stop turning with me' : 'Turn with me'}</button>
+          <button type="button" onClick={() => setMannequin((m) => !m)} aria-pressed={!mannequin} className={`rounded-full px-3 py-1.5 text-[11px] font-semibold backdrop-blur ${!mannequin ? 'bg-neutral-900 text-white' : 'bg-white/85 hover:bg-white'}`}>{mannequin ? 'Show my figure' : 'Show mannequin'}</button>
           <button type="button" onClick={() => setMap((m) => !m)} aria-pressed={map} className={`rounded-full px-3 py-1.5 text-[11px] font-semibold backdrop-blur ${map ? 'bg-neutral-900 text-white' : 'bg-white/85 hover:bg-white'}`}>{map ? 'Show clothes' : 'Fit map'}</button>
         </div>
+        <p className="pointer-events-none absolute bottom-4 left-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-400">{VIEWS[view].name}</p>
+      </div>
+      {/* The product sheet: the same garment from every side and up close. Tap one to turn the 3D view there. */}
+      <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6" role="list" aria-label="Product views">
+        {VIEWS.map((v, i) => (
+          <button key={v.name} type="button" role="listitem" onClick={() => { setSpin(false); setView(i); world.current?.go(i); }} aria-pressed={view === i}
+            className={`group overflow-hidden rounded-xl border bg-white text-left transition ${view === i ? 'border-neutral-900' : 'border-neutral-100 hover:border-neutral-400'}`}>
+            <span className="block aspect-[3/4] w-full bg-white">
+              {shots[i] ? <img src={shots[i]} alt={`${v.name} view`} className="h-full w-full object-cover" /> : null}
+            </span>
+            <span className="block truncate px-1.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-600">{v.name}</span>
+          </button>))}
+      </div>
       </div>
       <div className="space-y-6">
         <div className="rounded-2xl bg-neutral-50 p-4">
@@ -234,7 +384,7 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
           </div>
           {faceMsg && <p className="mt-2 text-xs text-red-600" role="alert">{faceMsg}</p>}
         </div>
-        {capturing && <FaceCapture onClose={() => setCapturing(false)} onDone={(f) => { setCapturing(false); setFace(f); setFaceMsg(saveFace(f) ? '' : "Your face is shown now but couldn't be saved on this device for next time."); }} />}
+        {capturing && <FaceCapture onClose={() => setCapturing(false)} onDone={(f) => { setCapturing(false); setFace(f); setMannequin(false); setFaceMsg(saveFace(f) ? '' : "Your face is shown now but couldn't be saved on this device for next time."); }} />}
         <div>
           <p className="field-label">T-shirt</p>
           <div className="flex flex-wrap gap-2">{tees.map((p) => { const c = p.slug.split('-').pop()!; return (
@@ -255,7 +405,7 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
               <span>{x.item} · {x.part.toLowerCase()}</span>
               <span className="flex items-center gap-2 font-semibold"><span className="h-2.5 w-2.5 rounded-full" style={{ background: FEEL_COLOUR[x.feel] }} />{x.feel}<span className="font-normal text-neutral-400">{x.ease >= 0 ? '+' : ''}{Math.round(x.ease)} cm</span></span>
             </li>))}</ul>
-          <p className="mt-3 text-[11px] leading-relaxed text-neutral-500">Room between you and the garment. The figure is built from your measurements; fabric is shown smooth, without real-life creases.</p>
+          <p className="mt-3 text-[11px] leading-relaxed text-neutral-500">Room between you and the garment. The figure is built from your measurements. Cloth, folds and wash come from a studio photo of the outfit, so the creases are the photo's, not yours.</p>
         </div>
       </div>
     </div>

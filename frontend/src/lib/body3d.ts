@@ -137,7 +137,11 @@ const feelOf = (ease: number, [close, right, relaxed, loose]: number[]): FitNote
  * A tee skims down from the chest; straight jeans fall straight from the knee; baggy jeans fall wide from the
  * thigh. Returns positions for every vertex (only the garment's faces use them) and a 0-1 tightness per vertex.
  */
-export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, size: Size, girth: { chest: number; waist: number; hip: number }) {
+/**
+ * `boxy`: the tee's own cut, falling straight from the chest with roomy sleeves. `loose`: shown as on the product
+ * photos, standing well off the body, wider than deep, with dropped shoulders and wide sleeves.
+ */
+export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, size: Size, girth: { chest: number; waist: number; hip: number }, boxy = false, loose = false) {
   const tee = kind === 'tee', group = d.get(tee ? 'tee.group' : 'jeans.group') as Uint8Array;
   const n = body.length / 3, out = Float32Array.from(body), tight = new Float32Array(n);
   let H = 0; for (let i = 0; i < n; i++) H = Math.max(H, body[i * 3 + 1]);
@@ -149,7 +153,7 @@ export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, si
   let ease: Record<number, number>;
   if (tee) {
     const e = g.chest! - girth.chest; notes.push({ part: 'Chest', ease: e, feel: feelOf(e, [2, 6, 14, 22]) });
-    ease = { 1: Math.max(0.25, e / (2 * Math.PI)), 2: 0.7, 3: 0.7 };
+    ease = { 1: Math.max(0.25, e / (2 * Math.PI)), 2: boxy ? 1.6 : 0.7, 3: boxy ? 1.6 : 0.7 };
   } else {
     const ew = g.waist! - girth.waist, eh = g.hip! - girth.hip;
     notes.push({ part: 'Waist', ease: ew, feel: feelOf(ew, [0, 2, 5, 8]) }, { part: 'Hips', ease: eh, feel: feelOf(eh, [1, 4, kind === 'baggy' ? 22 : 10, kind === 'baggy' ? 30 : 16]) });
@@ -197,7 +201,7 @@ export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, si
     const e = ease[part];
     // Drape: below a level the cloth keeps the widest radius above it instead of following the body in.
     const from = part === 1 ? Math.floor(fy(H * hts.chest[1])) : part === 4 ? -1 : Math.floor(fy(H * (kind === 'baggy' ? hts.crotch - 0.03 : hts.knee)));
-    const keep = part === 1 ? 0.975 : kind === 'baggy' ? 0.92 : 0.97;
+    const keep = part === 1 ? (boxy ? 0.99 : 0.975) : kind === 'baggy' ? 0.92 : 0.97;
     const fall = new Float32Array(S * AZ);
     let wide = 0;
     if (kind === 'baggy' && part >= 5) for (let s = Math.floor(fy(H * (hts.crotch - 0.08))); s <= from; s++) for (let k = 0; k < AZ; k++) wide = Math.max(wide, R[s * AZ + k]);
@@ -216,8 +220,12 @@ export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, si
       // partly hangs from the chest: it skims the waist, then falls straight over the seat so it never shows the crotch.
       if (part === 1) { target = smax(q.r + 0.1, look(A, y, q.a) + e, 0.6); line.set([q.x0, q.z0, look(A, y, q.a) + e], i * 3); }
       if (from >= 0 && fy(y) <= from + 1) {
-        const hang = look(fall, y, q.a) + e, w = part === 1 ? 0.35 + 0.65 * (1 - Math.min(1, Math.max(0, (y - hemY - H * 0.045) / (H * 0.07)))) : 1;
+        const hang = look(fall, y, q.a) + e, w = part === 1 && !boxy ? 0.35 + 0.65 * (1 - Math.min(1, Math.max(0, (y - hemY - H * 0.045) / (H * 0.07)))) : 1;
         target = smax(target, target + (hang - target) * w);
+      }
+      if (loose && part === 1) { // stand off the body, more at the sides than front and back (a tee lies flat), less up at the neck
+        const side = Math.abs(body[i * 3] - q.x0) / q.r, up = Math.min(1, Math.max(0, (H * 0.855 - y) / (H * 0.08)));
+        target += 3.4 * up * (0.55 + 0.75 * side * side);
       }
       const k = target / q.r;
       out[i * 3] = q.x0 + (body[i * 3] - q.x0) * k; out[i * 3 + 2] = q.z0 + (body[i * 3 + 2] - q.z0) * k;
@@ -226,7 +234,13 @@ export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, si
   // sleeves (tee): an even layer over the upper arm, along the surface normal
   if (tee) {
     const faces = d.get('faces') as Uint16Array, nrm = normals(body, faces);
-    for (let i = 0; i < n; i++) if (group[i] === 2 || group[i] === 3) for (let k = 0; k < 3; k++) out[i * 3 + k] = body[i * 3 + k] + nrm[i * 3 + k] * ease[2];
+    // the tee's own sleeve stands off the arm and opens towards its end, as a cut sleeve does
+    const top: Record<number, number> = { 2: -Infinity, 3: -Infinity };
+    for (let i = 0; i < n; i++) if (group[i] === 2 || group[i] === 3) top[group[i]] = Math.max(top[group[i]], body[i * 3 + 1]);
+    for (let i = 0; i < n; i++) if (group[i] === 2 || group[i] === 3) {
+      const t = Math.min(1, Math.max(0, (top[group[i]] - body[i * 3 + 1]) / (H * 0.13))), e = loose ? 2.6 + 3.6 * t : boxy ? 1.1 + 2.6 * t * t : ease[2];
+      for (let k = 0; k < 3; k++) out[i * 3 + k] = body[i * 3 + k] + nrm[i * 3 + k] * e;
+    }
   }
   // Smooth the offset from the body over the garment surface, so the cloth reads as one soft layer.
   {
@@ -244,10 +258,33 @@ export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, si
   }
   // Smoothing the offset brings back the body's small bumps; the tee is held out to its own line again afterwards.
   if (tee) for (let i = 0; i < n; i++) if (group[i] === 1 && line[i * 3 + 2]) {
+    if (loose) continue; // already well clear of the body
     const [x0, z0, r0] = [line[i * 3], line[i * 3 + 1], line[i * 3 + 2]], dx = out[i * 3] - x0, dz = out[i * 3 + 2] - z0, r = Math.hypot(dx, dz) || 1e-3;
     const k = smax(r, r0, 0.6) / r; out[i * 3] = x0 + dx * k; out[i * 3 + 2] = z0 + dz * k;
   }
   // Straight hems: the last row of a tee and the ankles of jeans are cut level rather than following the mesh's steps.
+  // The tee's open edge itself is set on the line too, or its zigzag shows the inside.
+  if (tee) {
+    const gf = d.get('tee.faces') as Uint16Array, edges = new Map<number, number>();
+    for (let t = 0; t < gf.length; t += 3) for (let a = 0; a < 3; a++) { const i = gf[t + a], j = gf[t + ((a + 1) % 3)], key = Math.min(i, j) * n + Math.max(i, j); edges.set(key, (edges.get(key) ?? 0) + 1); }
+    edges.forEach((c, key) => {
+      if (c !== 1) return;
+      for (const i of [Math.floor(key / n), key % n]) if (group[i] === 1 && out[i * 3 + 1] < hemY + H * 0.06) out[i * 3 + 1] = hemY + H * 0.015;
+    });
+    // the neckline: smoothed along its own edge, so it reads as a clean rib rather than a zigzag
+    const ring = new Map<number, number[]>();
+    edges.forEach((c, key) => {
+      if (c !== 1) return;
+      const i = Math.floor(key / n), j = key % n;
+      if (group[i] !== 1 || group[j] !== 1 || out[i * 3 + 1] < hemY + H * 0.08 || out[j * 3 + 1] < hemY + H * 0.08) return; // the neckline only: sleeve ends stay open
+      (ring.get(i) ?? ring.set(i, []).get(i)!).push(j); (ring.get(j) ?? ring.set(j, []).get(j)!).push(i);
+    });
+    for (let it = 0; it < 8; it++) {
+      const next = new Map<number, number[]>();
+      ring.forEach((nb, i) => next.set(i, [0, 1, 2].map((k) => 0.5 * out[i * 3 + k] + 0.5 * nb.reduce((t, j) => t + out[j * 3 + k], 0) / nb.length)));
+      next.forEach((p, i) => out.set(p, i * 3));
+    }
+  }
   for (let i = 0; i < n; i++) {
     if (tee && group[i] === 1 && out[i * 3 + 1] < hemY + H * 0.015) out[i * 3 + 1] = hemY + H * 0.015;
     if (!tee && group[i] && out[i * 3 + 1] < hemY + H * 0.015) out[i * 3 + 1] = hemY + H * 0.015;
@@ -258,7 +295,7 @@ export function dressBody(d: BodyData, body: Float32Array, kind: GarmentKind, si
   return { positions: out, faces: d.get(tee ? 'tee.faces' : 'jeans.faces') as Uint16Array, notes, note };
 }
 
-export function normals(p: Float32Array, f: Uint16Array) {
+export function normals(p: Float32Array, f: Uint16Array | Uint32Array) {
   const n = new Float32Array(p.length);
   for (let t = 0; t < f.length; t += 3) {
     const a = f[t] * 3, b = f[t + 1] * 3, c = f[t + 2] * 3;
@@ -271,4 +308,42 @@ export function normals(p: Float32Array, f: Uint16Array) {
   const sign = dot < 0 ? -1 : 1;
   for (let i = 0; i < n.length; i += 3) { const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1; n[i] *= sign / l; n[i + 1] *= sign / l; n[i + 2] *= sign / l; }
   return n;
+}
+
+/**
+ * One round of Loop subdivision for a dressed garment: four smooth triangles for each one, so the cloth's outline and
+ * shading are curved rather than faceted, with open edges (neckline, sleeve ends, hem) kept as clean curves.
+ * Per-vertex labels (garment part) are carried over to the new points. Positions are indexed as before, then new points.
+ */
+export function refine(p: Float32Array, faces: Uint16Array | Uint32Array, labels: Uint8Array) {
+  const n0 = p.length / 3, edgeOf = new Map<number, number>(), opp = new Map<number, number[]>(), nb = new Map<number, Set<number>>();
+  const key = (a: number, b: number) => Math.min(a, b) * n0 + Math.max(a, b);
+  for (let f = 0; f < faces.length; f += 3) for (let k = 0; k < 3; k++) {
+    const a = faces[f + k], b = faces[f + ((k + 1) % 3)], c = faces[f + ((k + 2) % 3)], e = key(a, b);
+    (opp.get(e) ?? opp.set(e, []).get(e)!).push(c);
+    (nb.get(a) ?? nb.set(a, new Set()).get(a)!).add(b); (nb.get(b) ?? nb.set(b, new Set()).get(b)!).add(a);
+  }
+  const extra: number[] = [], lab: number[] = [];
+  opp.forEach((o, e) => {
+    const a = Math.floor(e / n0), b = e % n0, at = n0 + extra.length / 3;
+    for (let k = 0; k < 3; k++) extra.push(o.length === 2 ? 0.375 * (p[a * 3 + k] + p[b * 3 + k]) + 0.125 * (p[o[0] * 3 + k] + p[o[1] * 3 + k]) : 0.5 * (p[a * 3 + k] + p[b * 3 + k]));
+    lab.push(labels[a] === labels[b] ? labels[a] : Math.min(labels[a] || 99, labels[b] || 99) % 99);
+    edgeOf.set(e, at);
+  });
+  const out = new Float32Array(p.length + extra.length); out.set(p); out.set(extra, p.length);
+  // move the original points: boundary ones along their edge only, inner ones towards their ring
+  nb.forEach((ring, v) => {
+    const bnd = [...ring].filter((u) => opp.get(key(u, v))!.length === 1);
+    if (bnd.length === 2) { for (let k = 0; k < 3; k++) out[v * 3 + k] = 0.75 * p[v * 3 + k] + 0.125 * (p[bnd[0] * 3 + k] + p[bnd[1] * 3 + k]); return; }
+    if (bnd.length) return;
+    const m = ring.size, beta = m > 3 ? 3 / (8 * m) : 3 / 16;
+    for (let k = 0; k < 3; k++) { let s = 0; ring.forEach((u) => { s += p[u * 3 + k]; }); out[v * 3 + k] = (1 - m * beta) * p[v * 3 + k] + beta * s; }
+  });
+  const idx = new (out.length / 3 > 65535 ? Uint32Array : Uint16Array)(faces.length * 4);
+  for (let f = 0, o = 0; f < faces.length; f += 3) {
+    const [a, b, c] = [faces[f], faces[f + 1], faces[f + 2]], ab = edgeOf.get(key(a, b))!, bc = edgeOf.get(key(b, c))!, ca = edgeOf.get(key(c, a))!;
+    idx.set([a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca], o); o += 12;
+  }
+  const L = new Uint8Array(out.length / 3); L.set(labels); L.set(lab, n0);
+  return { positions: out, faces: idx, labels: L };
 }

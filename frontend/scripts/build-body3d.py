@@ -110,7 +110,7 @@ for sex in('male','female'):
 P=pose(V+tgt('caucasian-male-young'));y=P[:,1]-P[used,1].min();H=y[used].max();yy=y/H
 def along(s):  # 0 at the shoulder, 1 at the elbow
     h=jt(P,f'upperarm01.{s}____head');e=jt(P,f'lowerarm01.{s}____head');return ((P-h)@(e-h))/np.sum((e-h)**2)
-sleeve={s:(AW[s]>.5)&(along(s)<.55)&(along(s)>-.6) for s in 'LR'}
+sleeve={s:(AW[s]>.5)&(along(s)<.7)&(along(s)>-.6) for s in 'LR'}  # to just above the elbow, as the tee's own sleeve
 torso=(armv<.5)&(yy>.482)&(yy<.86)&(NECK<.35)
 tee=torso|sleeve['L']|sleeve['R']
 jeans=(armv<.5)&(yy>.045)&(yy<.585)
