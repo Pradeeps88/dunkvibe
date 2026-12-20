@@ -6,13 +6,14 @@ import { api, imgUrl, inr, Product } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useToast } from '@/components/Toast';
 import { useRouter } from 'next/navigation';
-import { Advice, advise, buildProfile, clearFit, KEEP_DAYS, loadLook, saveLook, Feel, FitProfile, HEIGHT, JEANS_CHART, jeansSize, jeansStyle, loadFit, Pick, plausible, saveFit, Shape, SIZES, TEE_CHART, teeSize, WEIGHT } from '@/lib/fit';
+import { Advice, advise, forgetOldTryOn, buildProfile, clearFit, KEEP_DAYS, loadLook, saveLook, Feel, FitProfile, HEIGHT, JEANS_CHART, jeansSize, jeansStyle, loadFit, Pick, plausible, saveFit, Shape, SIZES, TEE_CHART, teeSize, WEIGHT } from '@/lib/fit';
 import { Front, loadEngine, read, Side } from '@/lib/bodyscan';
 import type { ScanResult } from '@/components/BodyScan';
 
 const BodyScan = dynamic(() => import('@/components/BodyScan'), { ssr: false });
-const TryOn3D = dynamic(() => import('@/components/TryOn3D'), { ssr: false, loading: () => <div className="skeleton h-[60vh] rounded-3xl" /> });
-import type { Look } from '@/components/TryOn3D';
+// the live camera try-on (client only: camera and WebGL)
+const ARTryOn = dynamic(() => import('@/components/tryon/ARTryOn'), { ssr: false, loading: () => <div className="skeleton h-[70vh] rounded-3xl" /> });
+type Look = { tee: string; jeans?: string };
 import { bodyShape } from '@/lib/style';
 const CM = 2.54;
 const SHAPES: [Shape, string][] = [['men', "Men's"], ['women', "Women's"], ['', 'Skip']];
@@ -30,6 +31,7 @@ export default function FitPage() {
   const results = useRef<HTMLDivElement>(null), start = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    forgetOldTryOn();
     const f = loadFit();
     if (f) { setFit(f); setCm(String(f.height)); setKg(String(f.weight)); setFeel(f.feel); setShape(f.shape); }
     api('/products?limit=48').then((r) => setProducts(r.items)).catch(() => {});
@@ -196,6 +198,8 @@ function Results({ fit, products, onClear }: { fit: FitProfile; products: Produc
 function StyleAnd3D({ fit, products }: { fit: FitProfile; products: Product[] }) {
   const style = bodyShape(fit);
   const [look, setLook] = useState<Look>(() => loadLook<Look>() ?? { tee: style.outfits[0].tee, jeans: style.outfits[0].jeans });
+  // the outfit's tee, as the shop's own product
+  const teeSlug = products.find((p) => p.category.slug === 't-shirts' && p.slug.endsWith(`-${look.tee}`))?.slug;
   const viewer = useRef<HTMLDivElement>(null);
   const change = (l: Look) => { setLook(l); saveLook(l); };
   const wear = (o: { tee: string; jeans: 'straight' | 'baggy' }) => { change({ tee: o.tee, jeans: o.jeans }); viewer.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
@@ -220,11 +224,10 @@ function StyleAnd3D({ fit, products }: { fit: FitProfile; products: Product[] })
       </div>
       <div ref={viewer} className="mt-12 scroll-mt-24">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-          <div><p className="eyebrow">Try it on in 3D</p><h3 className="mt-3 font-display text-3xl md:text-4xl">Your figure, your size.</h3></div>
-          <p className="max-w-sm text-xs leading-relaxed text-neutral-500">Built from your measurements and proportions on this device and kept here for {KEEP_DAYS} days so you can come back and swap clothes. Add your face if you like: it stays on this device, is never uploaded, and you can remove it any time.</p>
+          <div><p className="eyebrow">Try it on</p><h3 className="mt-3 font-display text-3xl md:text-4xl">Your size, on you, live.</h3></div>
+          <p className="max-w-sm text-xs leading-relaxed text-neutral-500">Open your camera and the tee is fitted to your body in 3D, cut in your size. Everything runs on this device: nothing is uploaded or stored.</p>
         </div>
-        {products.length > 0 ? <TryOn3D fit={fit} products={products} look={look} onLook={change} /> : <p className="text-sm text-neutral-500">Loading the clothes…</p>}
-        <Link href={`/try-on${(() => { const t = products.find((p) => p.category.slug === 't-shirts' && p.slug.endsWith(`-${look.tee}`)); return t ? `?product=${t.slug}` : ''; })()}`} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold underline underline-offset-4">Try the tee on live with your camera →</Link>
+        {products.length > 0 ? <ARTryOn products={products} initialSlug={teeSlug} embedded /> : <p className="text-sm text-neutral-500">Loading the clothes…</p>}
       </div>
     </>
   );

@@ -10,7 +10,7 @@ import type { PoseLandmarker } from '@mediapipe/tasks-vision';
 import { inr, Product } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useToast } from '@/components/Toast';
-import { FitProfile, loadFit, pickFor, Size, SIZES, typical } from '@/lib/fit';
+import { FitProfile, forgetOldTryOn, loadFit, pickFor, Size, SIZES, typical } from '@/lib/fit';
 import { aiSupported } from '@/lib/bodyscan';
 import { BodyData, loadBody } from '@/lib/body3d';
 import { GhostRef, loadGhost, loadTees, TeeRef } from '@/lib/ghost';
@@ -46,7 +46,8 @@ const dimsFrom = (f: FitProfile | null): BodyDims => {
 };
 const mobileDevice = () => typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4);
 
-export default function ARTryOn({ products, initialSlug, initialSize }: { products: Product[]; initialSlug?: string; initialSize?: string }) {
+/** `embedded`: shown inside another page (the fit page): a card, and the address bar is left alone. */
+export default function ARTryOn({ products, initialSlug, initialSize, embedded = false }: { products: Product[]; initialSlug?: string; initialSize?: string; embedded?: boolean }) {
   const router = useRouter();
   const { user, refreshCart } = useAuth();
   const toast = useToast();
@@ -86,20 +87,22 @@ export default function ARTryOn({ products, initialSlug, initialSize }: { produc
   const chosen: Size = size || suggested || 'M';
   const variant = product?.variants.find((v) => v.size === chosen);
   useEffect(() => { modeRef.current = mode; }, [mode]);
+  // a new pick from outside (an outfit card on the fit page)
+  useEffect(() => { if (initialSlug) { setSlug(initialSlug); setSize(''); } }, [initialSlug]);
 
   // what the page needs before anything can be drawn
   useEffect(() => {
-    setFit(loadFit());
+    setFit(loadFit()); forgetOldTryOn();
     if (!webglAvailable()) { setProblem('webgl'); setPhase('error'); return; }
     Promise.all([loadBody(), loadGhost(), loadTees()]).then(([body, ghost, tees]) => setAssets({ body, ghost, tees })).catch(() => { setProblem('assets'); setPhase('error'); });
   }, []);
 
   // keep the address in step with the choice, so the look can be shared or reopened
   useEffect(() => {
-    if (!product) return;
+    if (!product || embedded) return;
     const q = new URLSearchParams({ product: product.slug, size: chosen });
     router.replace(`/try-on?${q}`, { scroll: false });
-  }, [product, chosen, router]);
+  }, [product, chosen, router, embedded]);
 
   // the scene: made once the stage is on screen
   useEffect(() => {
@@ -274,10 +277,10 @@ export default function ARTryOn({ products, initialSlug, initialSize }: { produc
   );
 
   return (
-    <div className="bg-neutral-950">
-      <div className="mx-auto grid max-w-7xl lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8 lg:px-6 lg:py-8">
+    <div className={embedded ? 'overflow-hidden rounded-3xl bg-neutral-950' : 'bg-neutral-950'}>
+      <div className={embedded ? 'grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 lg:p-6' : 'mx-auto grid max-w-7xl lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8 lg:px-6 lg:py-8'}>
         {/* the stage: fills the phone screen below the header; a tall card on larger screens */}
-        <section aria-label="AR fitting room" className="relative h-[calc(100vh-72px)] overflow-hidden bg-black text-white supports-[height:100svh]:h-[calc(100svh-72px-env(safe-area-inset-top))] lg:h-[min(82vh,880px)] lg:rounded-3xl lg:supports-[height:100svh]:h-[min(82svh,880px)]">
+        <section aria-label="AR fitting room" className={`relative overflow-hidden bg-black text-white lg:rounded-3xl ${embedded ? 'h-[80vh] supports-[height:100svh]:h-[80svh] lg:h-[min(78vh,820px)]' : 'h-[calc(100vh-72px)] supports-[height:100svh]:h-[calc(100svh-72px-env(safe-area-inset-top))] lg:h-[min(82vh,880px)] lg:supports-[height:100svh]:h-[min(82svh,880px)]'}`}>
           <div ref={mount} className={`absolute inset-0 ${mirror ? '-scale-x-100' : ''}`} aria-hidden />
           {/* kept "visible" (1px, transparent): iOS Safari stops updating video frames that are display:none */}
           <video ref={video} className="pointer-events-none absolute left-0 top-0 h-px w-px opacity-0" playsInline muted autoPlay aria-hidden />
@@ -361,7 +364,7 @@ export default function ARTryOn({ products, initialSlug, initialSize }: { produc
           {product ? (
             <>
               <p className="eyebrow">{product.category.name}</p>
-              <h1 className="mt-2 font-display text-3xl">{product.name}</h1>
+              {embedded ? <h4 className="mt-2 font-display text-3xl">{product.name}</h4> : <h1 className="mt-2 font-display text-3xl">{product.name}</h1>}
               <div className="mt-2 flex items-baseline gap-2"><span className="text-xl font-bold">{inr(product.price)}</span>{product.mrp > product.price && <span className="text-sm text-neutral-400 line-through">{inr(product.mrp)}</span>}</div>
               <div className="mt-5 hidden lg:block">{pickers(false)}</div>
               <p className="mt-4 text-xs text-neutral-600">{suggested ? <>Your fit scan suggests <b>{suggested}</b> <span className="inline-block h-2 w-2 rounded-full bg-brand-gold align-middle" aria-hidden />. The tee on screen is cut in the size you pick.</> : <>Not sure of your size? <Link href="/fit" className="font-semibold underline underline-offset-4">Scan for your size</Link> and the try-on uses your measurements.</>}</p>

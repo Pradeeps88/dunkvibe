@@ -86,10 +86,9 @@ environment template.
 Render's current free web-service plan can sleep between requests, so due calls may be delayed until the service wakes.
 Use an always-on worker/service if the 10-minute and one-day timings must be reliable.
 
-## Photoreal AI try-on (optional)
+## Live try-on (camera)
 
-The fit page can dress the shopper's own scan pictures in the chosen tee and jeans with [FASHN](https://fashn.ai), as a spin of up to eight angles. It stays hidden until `FASHN_API_KEY` is set on the **website** project in Vercel (Settings → Environment Variables), then redeploy.
+`/try-on` (also on the fit page and every tee's product page) puts the selected tee on the shopper live through their camera, or on a full-length photo. Body tracking (MediaPipe Pose, bundled in `public/vision`) and drawing (Three.js) run on the device; no frame is uploaded or stored.
 
-- Cost: 2 FASHN credits per angle (tee, then jeans): about $0.15 for the front view, $1.20 for a full 360°. Results are kept on the shopper's device, so switching back to an outfit costs nothing.
-- Privacy: nothing is sent until the shopper ticks the consent box. Pictures go as data, FASHN deletes them after processing, returns the result directly (not hosted) and doesn't train on it. Scan pictures and results stay on the device for 30 days, with a delete button.
-- Abuse brake: about 60 requests an hour per visitor, same-site requests only, garments only from our catalogue. Set a spending limit in the FASHN dashboard too.
+- Garments: each tee colour is built from the shop's own product photos (`public/fit3d/tee-<colour>*.jpg` and `tees.json`, made by `frontend/scripts/build-tees.py`) and cut in the chosen size. A new tee colour becomes try-on ready once its photos are processed by that script.
+- Code: `frontend/src/lib/tryon/` (garment, rig, engine, pose, catalog) and `frontend/src/components/tryon/`.

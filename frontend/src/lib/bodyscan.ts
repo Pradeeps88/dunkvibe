@@ -342,31 +342,3 @@ export function bodyYaw(pose: PoseLandmarker, src: HTMLVideoElement | HTMLImageE
     return { yaw: (raw + 360) % 360, raw, away };
   } finally { r.close(); }
 }
-
-/**
- * For the photoreal try-on's pictures, taken in a last relaxed turn: which way the person faces (raw degrees, compared
- * with where they started), whether their arms hang naturally, and a box round them in the frame's own pixels.
- */
-export function poseShot(pose: PoseLandmarker, src: HTMLVideoElement) {
-  const sw = src.videoWidth, sh = src.videoHeight;
-  if (!sw || !sh) return null;
-  if (!canvas) { canvas = document.createElement('canvas'); canvas.width = canvas.height = SIDE; }
-  const k = SIDE / Math.max(sw, sh), w = sw * k, h = sh * k, ox = (SIDE - w) / 2, oy = (SIDE - h) / 2, g = canvas.getContext('2d', { willReadFrequently: true })!;
-  g.fillStyle = '#808080'; g.fillRect(0, 0, SIDE, SIDE); g.drawImage(src, ox, oy, w, h);
-  const r = pose.detect(canvas);
-  try {
-    if (r.worldLandmarks.length !== 1) return null;
-    const q = r.worldLandmarks[0], p = r.landmarks[0];
-    const dx = (q[11].x - q[12].x + q[23].x - q[24].x) / 2, dz = (q[11].z - q[12].z + q[23].z - q[24].z) / 2;
-    const raw = (Math.atan2(dz, dx) * 180) / Math.PI, away = q[0].z > (q[11].z + q[12].z) / 2 || (p[0].visibility ?? 1) < 0.5;
-    const sy = mid(p, SHOULDER, 'y'), hy = mid(p, HIP, 'y'), torso = hy - sy;
-    const armsDown = torso > 0 && WRIST.every((i) => p[i].y > sy + torso * 0.6) && ELBOW.every((i) => p[i].y > sy + torso * 0.15);
-    const px = (v: NormalizedLandmark) => [(v.x * SIDE - ox) / k, (v.y * SIDE - oy) / k];
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const v of p) { const [x, y] = px(v); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    const tall = y1 - y0; y0 -= tall * 0.12; y1 += tall * 0.05; const cx = (x0 + x1) / 2, half = Math.max((x1 - x0) / 2 + tall * 0.08, tall * 0.34);
-    const box = [Math.max(0, cx - half), Math.max(0, y0), Math.min(sw, cx + half), Math.min(sh, y1)];
-    const whole = y0 >= -tall * 0.02 && y1 <= sh * 1.01 && FOOT.some((i) => (p[i].visibility ?? 1) > 0.5);
-    return { raw, away, armsDown, box, whole };
-  } finally { r.close(); }
-}

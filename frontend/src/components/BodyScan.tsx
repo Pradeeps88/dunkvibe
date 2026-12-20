@@ -3,8 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CloseIcon } from '@/components/Icons';
 import { useScrollLock } from '@/hooks/useScrollLock';
-import { fromTurn, loadEngine, poseShot, read, Turn, turnCover } from '@/lib/bodyscan';
-import { SECTORS, setShots } from '@/lib/shots';
+import { fromTurn, loadEngine, read, Turn, turnCover } from '@/lib/bodyscan';
 import type { Scan } from '@/lib/fit';
 
 export type ScanResult = Scan;
@@ -22,8 +21,7 @@ export default function BodyScan({ onDone, onClose, onPhotos }: { onDone: (r: Sc
   const video = useRef<HTMLVideoElement>(null);
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
   const facingRef = useRef(facing); facingRef.current = facing;
-  const [stage, setStage] = useState<'ready' | 'turning' | 'relaxed'>('ready');
-  const skip = useRef<() => void>(() => {});
+  const [stage, setStage] = useState<'ready' | 'turning'>('ready');
   const [cover, setCover] = useState(0);
   const [hint, setHint] = useState('Getting the scanner ready…');
   const [good, setGood] = useState(false);
@@ -75,44 +73,9 @@ export default function BodyScan({ onDone, onClose, onPhotos }: { onDone: (r: Sc
         // Stage 1: facing the camera, steady, with a countdown. Stage 2: one slow turn all the way round.
         let steady = 0, startedAt = 0, shown = 0, turning = 0, lastPhi = -1, lastAt = 0, frames: Turn[] = [];
         const reset = () => { steady = 0; startedAt = 0; shown = 0; setCount(0); };
-        // Stage 3: arms relaxed, one more slow turn, for the photoreal try-on's pictures (kept in memory on this device).
-        let scan: ReturnType<typeof fromTurn> | null = null, relaxedAt = 0, raw0: number | null = null;
-        const best: { score: number; url: string | null }[] = Array.from({ length: SECTORS }, () => ({ score: -1, url: null }));
-        const end = () => { live = false; clearTimeout(timer); say('All done.', true); setShots(best.some((b) => b.url) ? { at: Date.now(), shots: best.map((b) => b.url) } : null); done.current(scan!); };
-        skip.current = end;
-        const finish = () => {
-          scan = fromTurn(frames); relaxedAt = performance.now(); setStage('relaxed'); setCover(0);
-          setHint('Last step: arms relaxed, turn slowly once more');
-          say('Measured. Last step: relax your arms by your sides, and turn slowly once more.', true);
-          timer = setTimeout(tick, 60);
-        };
-        const snap = (box: number[]) => {
-          const [x0, y0, x1, y1] = box, h = Math.min(1296, y1 - y0), k = h / (y1 - y0), c = document.createElement('canvas');
-          c.width = Math.round((x1 - x0) * k); c.height = Math.round(h); c.getContext('2d')!.drawImage(v, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height);
-          return c.toDataURL('image/jpeg', 0.9);
-        };
-        const relaxed = () => {
-          let s; try { s = poseShot(pose, v); } catch { s = null; }
-          if (!s || !s.whole) { setGood(false); setHint('Keep your whole body in the frame'); }
-          else if (!s.armsDown) { setGood(false); setHint('Relax your arms by your sides'); say('Relax your arms by your sides.'); }
-          else {
-            if (raw0 == null && !s.away) raw0 = s.raw; // they finish the turn facing the camera
-            if (raw0 != null) {
-              const rel = (((s.raw - raw0) % 360) + 360) % 360, k = Math.round(rel / 45) % SECTORS, off = Math.abs(((rel - k * 45 + 540) % 360) - 180);
-              const back = k >= 3 && k <= 5, front = k <= 1 || k === 7, fits = (back && s.away) || (front && !s.away) || (!back && !front);
-              const score = 1 - off / 22.5;
-              if (fits && score > best[k].score + 0.08) best[k] = { score, url: snap(s.box) };
-            }
-            const n = best.filter((b) => b.url).length; setCover(n / SECTORS); setGood(true);
-            setHint(n < SECTORS ? 'Keep turning slowly' : 'Done!');
-          }
-          const n = best.filter((b) => b.url).length, secs = (performance.now() - relaxedAt) / 1000;
-          if (n >= SECTORS || (secs > 20 && n >= 5) || secs > 35) return end();
-          timer = setTimeout(tick, 80);
-        };
+        const finish = () => { live = false; clearTimeout(timer); say('All done.', true); done.current(fromTurn(frames)); };
         const tick = () => {
           if (!live) return;
-          if (relaxedAt) return relaxed();
           if (document.hidden) { reset(); timer = setTimeout(tick, 400); return; }
           const lean = Math.abs(tilt.current) > 0.44; // more than about 25 degrees
           let r; try { r = lean ? { ok: false, hint: 'Stand your phone more upright' } : read(pose, v, 'turn', tilt.current); } catch { r = { ok: false, hint: 'Hold on…' } as ReturnType<typeof read>; }
@@ -176,7 +139,7 @@ export default function BodyScan({ onDone, onClose, onPhotos }: { onDone: (r: Sc
         </div>
       )}
       <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-6 [padding-top:max(1.5rem,env(safe-area-inset-top))]">
-        <div className="rounded-full bg-black/55 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.16em] backdrop-blur">{stage === 'ready' ? '1 of 3 · Face the camera' : stage === 'turning' ? '2 of 3 · Turn slowly' : '3 of 3 · Arms relaxed'}</div>
+        <div className="rounded-full bg-black/55 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.16em] backdrop-blur">{stage === 'ready' ? '1 of 2 · Face the camera' : '2 of 2 · Turn slowly'}</div>
         <button type="button" onClick={onClose} aria-label="Close scan" className={`${pill} w-11 !px-0`}><CloseIcon /></button>
       </div>
       {count > 0 && <div key={count} className="animate-pop pointer-events-none absolute inset-0 flex items-center justify-center font-display text-[9rem] leading-none drop-shadow-2xl">{count}</div>}
@@ -192,7 +155,6 @@ export default function BodyScan({ onDone, onClose, onPhotos }: { onDone: (r: Sc
             <div className="flex flex-wrap justify-center gap-2">
               <button type="button" onClick={() => setFacing((f) => (f === 'user' ? 'environment' : 'user'))} className={pill}>Use {facing === 'user' ? 'back' : 'front'} camera</button>
               <button type="button" onClick={() => setVoice((x) => !x)} aria-pressed={voice} className={pill}>Voice {voice ? 'on' : 'off'}</button>
-              {stage === 'relaxed' && <button type="button" onClick={() => skip.current()} className={pill}>Skip, see my size</button>}
             </div>
           </>
         )}

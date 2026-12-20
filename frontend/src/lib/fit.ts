@@ -146,3 +146,9 @@ export function clearFit() { try { localStorage.removeItem(KEY); localStorage.re
 /** The outfit last tried on in 3D. Rebuilt from the saved measurements; no picture of the person is ever kept. */
 export function loadLook<T>(): T | null { try { const l = JSON.parse(localStorage.getItem(LOOK) || 'null'); return l && fresh(l.at) ? l.look : null; } catch { return null; } }
 export function saveLook<T>(look: T) { try { localStorage.setItem(LOOK, JSON.stringify({ look, at: Date.now() })); } catch { /* storage blocked */ } }
+
+/** Removes what the retired try-on kept on this device: the saved face and the scan's pictures and results. */
+export function forgetOldTryOn() {
+  try { localStorage.removeItem('dv_face'); } catch { /* storage off */ }
+  try { if (typeof indexedDB !== 'undefined') indexedDB.deleteDatabase('dv_tryon'); } catch { /* storage off */ }
+}

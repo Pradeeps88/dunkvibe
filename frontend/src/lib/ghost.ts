@@ -20,20 +20,6 @@ export type TeeRef = {
   rows: [number, Span, Span, Span][];
 };
 
-/** A shop photo of one jeans style: where it sits in its own picture, its rows (whole span and each leg). */
-export type JeansRef = {
-  x0: number; y0: number; w: number; h: number;
-  jeans: { top: number; crotch: number; hem: number };
-  denim: [number, number, number]; inside: [number, number, number];
-  rows: [number, Span, Span, Span][];
-};
-
-let jeansRefs: Promise<Record<string, JeansRef>> | null = null;
-export function loadJeans(): Promise<Record<string, JeansRef>> {
-  if (!jeansRefs) jeansRefs = fetch('/fit3d/jeans.json').then((r) => { if (!r.ok) throw new Error('jeans'); return r.json(); }).catch((e) => { jeansRefs = null; throw e; });
-  return jeansRefs;
-}
-
 let tees: Promise<Record<string, TeeRef>> | null = null;
 export function loadTees(): Promise<Record<string, TeeRef>> {
   if (!tees) tees = fetch('/fit3d/tees.json').then((r) => { if (!r.ok) throw new Error('tees'); return r.json(); }).catch((e) => { tees = null; throw e; });
@@ -91,7 +77,7 @@ const frac = (x: number, s: [number, number]) => {
  * UVs into the ghost atlas for a dressed garment, and its faces split into those seen from the front (photo) and the
  * back (the cleaned copy). `outward` says which way the faces wind, so the inside can be drawn darker.
  */
-export function ghostUV(g: GhostRef, p: Float32Array, faces: Uint16Array | Uint32Array, group: Uint8Array, kind: 'tee' | 'jeans', shop?: TeeRef, jshop?: JeansRef) {
+export function ghostUV(g: GhostRef, p: Float32Array, faces: Uint16Array | Uint32Array, group: Uint8Array, kind: 'tee' | 'jeans', shop?: TeeRef) {
   const n = p.length / 3, uv = new Float32Array(n * 2), used = new Uint8Array(n);
   for (const i of faces) used[i] = 1;
   const all: number[] = []; for (let i = 0; i < n; i++) if (used[i]) all.push(i);
@@ -99,7 +85,6 @@ export function ghostUV(g: GhostRef, p: Float32Array, faces: Uint16Array | Uint3
   const T = kind === 'tee' && shop ? { tee: shop.tee, rows: shop.rows } : { tee: g.tee, rows: g.rows.tee };
   const set = (i: number, px: number, py: number) => {
     if (kind === 'tee' && shop) { uv[i * 2] = (px - shop.x0) / shop.w; uv[i * 2 + 1] = 1 - (py - shop.y0) / shop.h; return; }
-    if (kind === 'jeans' && jshop) { uv[i * 2] = (px - jshop.x0) / jshop.w; uv[i * 2 + 1] = 1 - (py - jshop.y0) / jshop.h; return; }
     uv[i * 2] = (px - g.x0) / g.w;
     uv[i * 2 + 1] = 1 - (kind === 'tee' ? py - g.teeTop : py - g.jeansTop + g.jeansOff) / g.h;
   };
@@ -131,7 +116,7 @@ export function ghostUV(g: GhostRef, p: Float32Array, faces: Uint16Array | Uint3
     let mid = 0; for (const i of all) mid += p[i * 3]; mid /= all.length;
     const crosses = new Set<number>(); for (const i of all) if (Math.abs(p[i * 3] - mid) < 1) crosses.add(Math.round(yOf(i)));
     let crotch = Math.round(hem); while (crotch < top && !crosses.has(crotch)) crotch++;
-    const J = jshop ? { jeans: jshop.jeans, rows: jshop.rows } : { jeans: g.jeans, rows: g.rows.jeans };
+    const J = { jeans: g.jeans, rows: g.rows.jeans };
     const whole = spans(p, all), legs = [all.filter((i) => p[i * 3] < mid), all.filter((i) => p[i * 3] >= mid)].map((s) => spans(p, s));
     for (const i of all) {
       const y = yOf(i), py = through(y, [top, crotch, hem], [J.jeans.top, J.jeans.crotch, J.jeans.hem]), r = rowAt(J.rows, py);
