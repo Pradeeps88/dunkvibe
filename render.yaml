@@ -1,11 +1,12 @@
 # Render Blueprint: Dashboard > New > Blueprint > pick this repo.
-# Fill in the "sync: false" values when Render asks.
+# Fill in the "sync: false" values when Render asks. Use the same values as the API project on Vercel
+# (same database, same JWT secret), so the shop's data and customers' logins carry over.
 services:
   - type: web
     name: dunkvibe-api
     runtime: node
     rootDir: backend
-    plan: free
+    plan: starter   # always on: the AI payment/cart calls are due 10 minutes after a failed payment; the free plan sleeps
     region: singapore
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm run start:render
@@ -17,14 +18,20 @@ services:
         value: "20"
       - key: DATABASE_URL          # Neon Postgres connection string (postgresql://...)
         sync: false
-      - key: JWT_SECRET
-        generateValue: true
+      - key: JWT_SECRET            # copy from Vercel, or everyone is logged out on the switch
+        sync: false
       - key: JWT_EXPIRES_IN
         value: 1d
       - key: CORS_ORIGIN           # your Vercel URL, e.g. https://dunkvibe.vercel.app
         sync: false
       - key: CLOUDINARY_URL        # cloudinary://API_KEY:API_SECRET@CLOUD_NAME
         sync: false
+      - key: RAZORPAY_KEY_ID       # Razorpay > Settings > API Keys (same as on Vercel)
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: PAYMENT_DEMO
+        value: "false"
       - key: MAIL_PROVIDER
         value: smtp
       - key: SMTP_HOST
@@ -49,7 +56,7 @@ services:
         sync: false
       - key: EXOTEL_HOST
         value: api.in.exotel.com
-      - key: EXOTEL_STREAM_URL
+      - key: EXOTEL_STREAM_URL     # wss://<this service's onrender.com host>/agentstream
         sync: false
       - key: RECOVERY_STREAM_SECRET
         generateValue: true
