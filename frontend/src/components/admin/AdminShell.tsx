@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { CloseIcon, MenuIcon } from '@/components/Icons';
 import { useScrollLock } from '@/hooks/useScrollLock';
 
-const I = (d: string) => (p: any) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}><path d={d} /></svg>;
+const I = (d: string) => { const Icon = (p: any) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}><path d={d} /></svg>; Icon.displayName = 'Icon'; return Icon; };
 const Icons = {
   dash: I('M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z'),
   orders: I('M6 7h12l1 14H5L6 7zM9 7a3 3 0 0 1 6 0'),

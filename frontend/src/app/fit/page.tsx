@@ -224,6 +224,7 @@ function StyleAnd3D({ fit, products }: { fit: FitProfile; products: Product[] })
           <p className="max-w-sm text-xs leading-relaxed text-neutral-500">Built from your measurements and proportions on this device and kept here for {KEEP_DAYS} days so you can come back and swap clothes. Add your face if you like: it stays on this device, is never uploaded, and you can remove it any time.</p>
         </div>
         {products.length > 0 ? <TryOn3D fit={fit} products={products} look={look} onLook={change} /> : <p className="text-sm text-neutral-500">Loading the clothes…</p>}
+        <Link href={`/try-on${(() => { const t = products.find((p) => p.category.slug === 't-shirts' && p.slug.endsWith(`-${look.tee}`)); return t ? `?product=${t.slug}` : ''; })()}`} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold underline underline-offset-4">Try the tee on live with your camera →</Link>
       </div>
     </>
   );

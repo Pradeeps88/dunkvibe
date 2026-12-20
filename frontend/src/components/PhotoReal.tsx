@@ -38,7 +38,10 @@ export default function PhotoReal({ tee, jeans, label }: { tee?: string; jeans?:
   useEffect(() => { fetch('/api/tryon').then((r) => r.json()).then((j) => setEnabled(!!j.enabled)).catch(() => setEnabled(false)); loadShots().then(setShotsState); }, []);
   useEffect(() => { setPics([]); setErr(''); setAt(0); run.current++; get<(string | null)[]>(key).then((p) => p && setPics(p)); }, [key]);
   const have = pics.map((p, i) => (p ? i : -1)).filter((i) => i >= 0);
-  useEffect(() => { if (!spin || have.length < 2) return; const t = setInterval(() => setAt((a) => have[(have.indexOf(a) + 1) % have.length] ?? have[0]), 650); return () => clearInterval(t); }, [spin, have.join()]);
+  const haveKey = have.join();
+  useEffect(() => { if (!spin || have.length < 2) return; const t = setInterval(() => setAt((a) => have[(have.indexOf(a) + 1) % have.length] ?? have[0]), 650); return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `have` is rebuilt each render; its contents are the key
+  }, [spin, haveKey]);
 
   if (enabled === false || enabled === null) return null;
   async function make(which: number[]) {

@@ -342,7 +342,7 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
     let neckY = 0; { const tg = data.get('tee.group') as Uint8Array; for (let i = 0; i < n; i++) if (tg[i] === 1) neckY = Math.max(neckY, td.positions[i * 3 + 1]); }
     const z = anchorAt(data, bsex, body, 'shoulderL', scale)[2];
     if (gref || map) setShots(w.frame({ H, neck: new THREE.Vector3(0, neckY - 5, z), print }));
-  }, [data, textures, fit, sex, look.tee, look.jeans, teeSize, jeansSize, map, teeProduct, face, faceTris, faceTex, mannequin, gref]);
+  }, [data, textures, fit, sex, look.tee, look.jeans, teeSize, jeansSize, map, teeProduct, jeansProduct, face, faceTris, faceTex, mannequin, gref]);
 
   // Turn with me: the front camera watches which way they face and the figure turns to match, like a mirror.
   useEffect(() => {
@@ -394,9 +394,9 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
         <p className="pointer-events-none absolute bottom-4 left-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-400">{VIEWS[view].name}</p>
       </div>
       {/* The product sheet: the same garment from every side and up close. Tap one to turn the 3D view there. */}
-      <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6" role="list" aria-label="Product views">
+      <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6" role="group" aria-label="Product views">
         {VIEWS.map((v, i) => (
-          <button key={v.name} type="button" role="listitem" onClick={() => { setSpin(false); setView(i); world.current?.go(i); }} aria-pressed={view === i}
+          <button key={v.name} type="button" onClick={() => { setSpin(false); setView(i); world.current?.go(i); }} aria-pressed={view === i}
             className={`group overflow-hidden rounded-xl border bg-white text-left transition ${view === i ? 'border-neutral-900' : 'border-neutral-100 hover:border-neutral-400'}`}>
             <span className="block aspect-[3/4] w-full bg-white">
               {shots[i] ? <img src={shots[i]} alt={`${v.name} view`} className="h-full w-full object-cover" /> : null}
@@ -436,7 +436,7 @@ export default function TryOn3D({ fit, products, look, onLook }: { fit: FitProfi
               <span>{x.item} · {x.part.toLowerCase()}</span>
               <span className="flex items-center gap-2 font-semibold"><span className="h-2.5 w-2.5 rounded-full" style={{ background: FEEL_COLOUR[x.feel] }} />{x.feel}<span className="font-normal text-neutral-400">{x.ease >= 0 ? '+' : ''}{Math.round(x.ease)} cm</span></span>
             </li>))}</ul>
-          <p className="mt-3 text-[11px] leading-relaxed text-neutral-500">Room between you and the garment. The figure is built from your measurements. Cloth, folds and wash come from a studio photo of the outfit, so the creases are the photo's, not yours.</p>
+          <p className="mt-3 text-[11px] leading-relaxed text-neutral-500">Room between you and the garment. The figure is built from your measurements. Cloth, folds and wash come from a studio photo of the outfit, so the creases are the photo&apos;s, not yours.</p>
         </div>
       </div>
     </div>

@@ -11,6 +11,8 @@ import ProductCard from '@/components/ProductCard';
 import Reveal from '@/components/Reveal';
 import { taste } from '@/lib/taste';
 import { canAdvise, FitProfile, loadFit, pickFor } from '@/lib/fit';
+import { loadTees } from '@/lib/ghost';
+import { isTee, teeKey } from '@/lib/tryon/catalog';
 import { BagIcon, ReturnIcon, ShieldIcon, TruckIcon } from '@/components/Icons';
 
 export default function ProductPage() {
@@ -30,6 +32,9 @@ export default function ProductPage() {
   const [mounted, setMounted] = useState(false);
   const [fit, setFit] = useState<FitProfile | null>(null); // this shopper's saved fit scan, if they did one
   useEffect(() => { setMounted(true); setFit(loadFit()); }, []);
+  // tees with a 3D garment can be tried on with the camera
+  const [arReady, setArReady] = useState(false);
+  useEffect(() => { if (p && isTee(p)) loadTees().then((t) => setArReady(!!t[teeKey(p)])).catch(() => setArReady(false)); }, [p]);
 
   useEffect(() => {
     api<Product>(`/products/${slug}`).then((x) => {
@@ -114,6 +119,13 @@ export default function ProductPage() {
             </div>
             <div className="mt-2 h-5 text-sm">{v && (v.stock <= 5 ? <span className="animate-fade-in font-semibold text-brand-accent">🔥 Hurry! Only {v.stock} left</span> : <span className="animate-fade-in text-green-600">✓ In stock</span>)}</div>
           </div>
+
+          {arReady && (
+            <Link href={`/try-on?product=${p.slug}${size ? `&size=${size}` : ''}`} className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-neutral-950 px-5 py-4 text-sm text-white transition hover:bg-neutral-800">
+              <span className="flex items-center gap-3"><svg viewBox="0 0 24 24" className="h-5 w-5 text-brand-gold" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" /><circle cx="12" cy="9" r="2.2" /><path d="M8.5 17c.6-2.4 2-3.6 3.5-3.6s2.9 1.2 3.5 3.6" /></svg><span><b>Try it on with your camera</b><span className="block text-xs text-white/60">Live 3D try-on · stays on your device</span></span></span>
+              <span aria-hidden>→</span>
+            </Link>
+          )}
 
           {canAdvise(p) && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#f4f1ec] px-5 py-4 text-sm">
