@@ -113,8 +113,9 @@ export default function Header() {
               })}
             </nav>
           </div>
-          <Link href="/" aria-label="DUNK VIBES home" className="block transition-opacity hover:opacity-80">
-            <img src={clear ? '/brand/logo-white.png' : '/brand/logo-black.png'} alt="DUNK VIBES — Wear your vibe" className="h-11 w-auto md:h-[52px]" />
+          <Link href="/" aria-label="DUNK VIBES home" className="block shrink-0 justify-self-center transition-opacity hover:opacity-80">
+            {/* fixed width and height (the artwork is 882×402): Safari can squash or drop a height-only image in a grid column */}
+            <img src={clear ? '/brand/logo-white.png' : '/brand/logo-black.png'} alt="DUNK VIBES — Wear your vibe" width={882} height={402} decoding="async" className="block h-11 w-[97px] max-w-none object-contain md:h-[52px] md:w-[114px]" />
           </Link>
           <div className="flex items-center justify-end gap-3 sm:gap-5">
             {/* Shortcut to the AI fit scan, on every screen size */}
@@ -140,7 +141,7 @@ export default function Header() {
         <div onClick={() => setOpen(false)} className={`absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`} />
         <aside onClick={(e) => { if ((e.target as HTMLElement).closest("a,button")) setOpen(false); }} className={`absolute left-0 top-0 flex h-full w-[82%] max-w-sm flex-col overflow-y-auto overscroll-contain bg-white p-6 pt-[calc(1.5rem+env(safe-area-inset-top))] shadow-2xl transition-transform duration-300 ease-out ${open ? 'translate-x-0' : '-translate-x-full'}`}>
           <div className="flex items-center justify-between">
-            <img src="/brand/logo-black.png" alt="DUNK VIBES" className="h-10 w-auto" />
+            <img src="/brand/logo-black.png" alt="DUNK VIBES" width={882} height={402} className="block h-10 w-[88px] max-w-none object-contain" />
             <button onClick={() => setOpen(false)} aria-label="Close"><CloseIcon /></button>
           </div>
           <nav className="mt-10 flex flex-col gap-1">

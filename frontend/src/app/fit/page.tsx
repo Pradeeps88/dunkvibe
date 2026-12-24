@@ -200,6 +200,8 @@ function StyleAnd3D({ fit, products }: { fit: FitProfile; products: Product[] })
   const [look, setLook] = useState<Look>(() => loadLook<Look>() ?? { tee: style.outfits[0].tee, jeans: style.outfits[0].jeans });
   // the outfit's tee, as the shop's own product
   const teeSlug = products.find((p) => p.category.slug === 't-shirts' && p.slug.endsWith(`-${look.tee}`))?.slug;
+  const cut = look.jeans; // the outfit's jeans, as the shop's own product of that cut
+  const jeansSlug = cut ? products.find((p) => /jeans/i.test(p.slug) && `${p.fit ?? ''} ${p.slug}`.toLowerCase().includes(cut))?.slug : undefined;
   const viewer = useRef<HTMLDivElement>(null);
   const change = (l: Look) => { setLook(l); saveLook(l); };
   const wear = (o: { tee: string; jeans: 'straight' | 'baggy' }) => { change({ tee: o.tee, jeans: o.jeans }); viewer.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
@@ -227,7 +229,7 @@ function StyleAnd3D({ fit, products }: { fit: FitProfile; products: Product[] })
           <div><p className="eyebrow">Try it on</p><h3 className="mt-3 font-display text-3xl md:text-4xl">Your size, on you, live.</h3></div>
           <p className="max-w-sm text-xs leading-relaxed text-neutral-500">Open your camera and the tee is fitted to your body in 3D, cut in your size. Everything runs on this device: nothing is uploaded or stored.</p>
         </div>
-        {products.length > 0 ? <ARTryOn products={products} initialSlug={teeSlug} embedded /> : <p className="text-sm text-neutral-500">Loading the clothes…</p>}
+        {products.length > 0 ? <ARTryOn products={products} initialSlug={teeSlug} initialJeans={jeansSlug} embedded /> : <p className="text-sm text-neutral-500">Loading the clothes…</p>}
       </div>
     </>
   );

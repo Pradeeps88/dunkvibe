@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import type { Landmark, NormalizedLandmark } from '@mediapipe/tasks-vision';
 import type { Bind } from './garment';
 
-export const LM = { nose: 0, eyeL: 2, eyeR: 5, earL: 7, earR: 8, shL: 11, shR: 12, elL: 13, elR: 14, wrL: 15, wrR: 16, idxL: 19, idxR: 20, hipL: 23, hipR: 24 } as const;
+export const LM = { nose: 0, eyeL: 2, eyeR: 5, earL: 7, earR: 8, mouthL: 9, mouthR: 10, shL: 11, shR: 12, elL: 13, elR: 14, wrL: 15, wrR: 16, idxL: 19, idxR: 20, hipL: 23, hipR: 24, knL: 25, knR: 26, anL: 27, anR: 28 } as const;
 const PAIRS = [[1, 4], [2, 5], [3, 6], [7, 8], [9, 10], [11, 12], [13, 14], [15, 16], [17, 18], [19, 20], [21, 22], [23, 24], [25, 26], [27, 28], [29, 30], [31, 32]];
 
 /** One Euro filter: smooth when still, responsive when moving. */
@@ -25,17 +25,20 @@ class OneEuro {
 }
 
 export type Mode = 'front' | 'side' | 'back';
-export type Tracked = { p: THREE.Vector3[]; vis: number[]; facing: 'front' | 'back'; shoulderPx: number; hint: string };
+export type Tracked = { p: THREE.Vector3[]; vis: number[]; facing: 'front' | 'back'; shoulderPx: number; hint: string; legs: boolean };
 
 /** Maps a point in the source frame (0-1) to display pixels: set by the scene from the cover crop. */
 export type ToScreen = (x: number, y: number) => [number, number];
 
 export class BodyTracker {
   private f: OneEuro[] = Array.from({ length: 33 * 3 }, () => new OneEuro());
-  private t = 0; private s = 0; private facing: 'front' | 'back' = 'front';
-  reset() { this.f.forEach((x) => x.reset()); this.t = 0; this.s = 0; }
+  private t = 0; private s = 0; private facing: 'front' | 'back' = 'front'; private vote = 0;
+  reset() { this.f.forEach((x) => x.reset()); this.t = 0; this.s = 0; this.vote = 0; }
 
-  /** `still`: a photo, so no smoothing over time. */
+  /**
+   * `still`: a photo, so no smoothing over time. Which way the person faces is found from the picture every frame
+   * (the face is seen, or not), so turning round shows the garment's back; `mode` only biases an unclear frame.
+   */
   update(points: NormalizedLandmark[], world: Landmark[], toScreen: ToScreen, mode: Mode, now: number, still = false): Tracked | null {
     const vis = points.map((p) => p.visibility ?? 1);
     const ok = (i: number) => vis[i] > 0.5;
@@ -50,9 +53,16 @@ export class BodyTracker {
     const raw = scr.map(([x, y], i) => new THREE.Vector3(x, -y, -world[i].z * this.s));
     // which way they face: the tracker labels points as if facing the camera, so a back view comes in mirrored.
     const X = raw[LM.shL].clone().sub(raw[LM.shR]), Y = new THREE.Vector3(0, 1, 0), z = X.clone().cross(Y).normalize().z;
-    const faceSeen = vis[LM.nose] > 0.6 && (vis[LM.eyeL] > 0.5 || vis[LM.eyeR] > 0.5);
-    let want: 'front' | 'back' = mode === 'front' ? 'front' : mode === 'back' ? 'back' : faceSeen ? 'front' : 'back';
-    if (mode === 'side' && Math.abs(z) < 0.3) want = this.facing; // side-on: keep the last decision
+    // the face: nose, eyes and mouth together. Clearly seen = facing the camera; clearly not = back to it.
+    // And the nose in depth: ahead of the shoulders when facing the camera, behind them with the back turned.
+    const face = (vis[LM.nose] + Math.max(vis[LM.eyeL], vis[LM.eyeR]) + (vis[LM.mouthL] + vis[LM.mouthR]) / 2) / 3;
+    const ahead = (world[LM.shL].z + world[LM.shR].z) / 2 - world[LM.nose].z; // metres towards the camera
+    const score = (face - 0.6) * 2.5 + Math.max(-1, Math.min(1, ahead / 0.08));
+    // a photo the shopper has marked as front or back is taken at their word
+    const lean = still && mode === 'back' ? -1 : still && mode === 'front' ? 1 : score > 0.4 ? 1 : score < -0.4 ? -1 : 0;
+    this.vote = still ? lean * 4 : Math.max(-4, Math.min(4, this.vote + lean)); // a few frames in a row before it flips
+    let want = this.facing;
+    if (this.vote >= 3 || (still && lean > 0)) want = 'front'; else if (this.vote <= -3 || (still && lean < 0)) want = 'back';
     const swap = (want === 'front') !== (z > 0) && Math.abs(z) > 0.05;
     if (want !== this.facing) { this.facing = want; this.f.forEach((x) => x.reset()); }
     if (swap) for (const [a, b] of PAIRS) { [raw[a], raw[b]] = [raw[b], raw[a]]; [vis[a], vis[b]] = [vis[b], vis[a]]; }
@@ -65,13 +75,17 @@ export class BodyTracker {
       const half = p[LM.shL].clone().sub(p[LM.shR]).multiplyScalar(0.42);
       p[LM.hipL] = c.clone().add(down).add(half); p[LM.hipR] = c.clone().add(down).sub(half);
     }
+    const legs = ok(LM.hipL) && ok(LM.hipR) && vis[LM.knL] > 0.5 && vis[LM.knR] > 0.5;
+    if (legs && (vis[LM.anL] < 0.4 || vis[LM.anR] < 0.4)) { // ankles out of frame: carry the shins straight on from the thighs
+      for (const [h, k, a] of [[LM.hipL, LM.knL, LM.anL], [LM.hipR, LM.knR, LM.anR]]) if (vis[a] < 0.4) p[a] = p[k].clone().add(p[k].clone().sub(p[h]).multiplyScalar(0.95));
+    }
     const hint = !ok(LM.hipL) || !ok(LM.hipR) ? 'Step back a little so your hips are in view' : '';
-    return { p, vis, facing: this.facing, shoulderPx, hint };
+    return { p, vis, facing: this.facing, shoulderPx, hint, legs };
   }
 }
 
 export type Capsule = { a: THREE.Vector3; b: THREE.Vector3; r: number; on: boolean };
-export type Solved = { bones: THREE.Matrix4[]; occluders: { forearmL: Capsule; forearmR: Capsule; upperL: Capsule; upperR: Capsule; neck: Capsule; head: Capsule; handL: Capsule; handR: Capsule } };
+export type Solved = { bones: THREE.Matrix4[]; legs: boolean; occluders: { forearmL: Capsule; forearmR: Capsule; upperL: Capsule; upperR: Capsule; neck: Capsule; yoke: Capsule; head: Capsule; handL: Capsule; handR: Capsule } };
 
 const v = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
 const mid = (a: THREE.Vector3, b: THREE.Vector3) => a.clone().add(b).multiplyScalar(0.5);
@@ -120,6 +134,22 @@ export function solve(t: Tracked, bind: Bind, sway: Sway, dt: number, prevArm: {
   const seen = (i: number) => t.vis[i] > 0.4;
   const armL = armBone(SL, mSL, bind.armDirL, P[LM.elL], seen(LM.elL), 'L');
   const armR = armBone(SR, mSR, bind.armDirR, P[LM.elR], seen(LM.elR), 'R');
+  // legs: each bone turns with the hips, then swings from its joint to the tracked knee or ankle; it stretches along
+  // its length to the tracked length and keeps the hips' width scale across
+  const Rh = new THREE.Matrix4().makeBasis(Xh, Y, Zh), Rh3 = new THREE.Matrix3().setFromMatrix4(Rh);
+  const legBone = (A: THREE.Vector3, B: THREE.Vector3, mA: number[], mB: number[]) => {
+    const ma = v(mA), am = v(mB).sub(ma), lm = am.length() || 1; am.divideScalar(lm);
+    const lt = A.distanceTo(B), sl = lt / lm, sw = Math.max(sxh, 0.92 * sx); // never narrower than the body that wears them
+    const Sax = new THREE.Matrix4().set( // sw across, sl along the bone
+      sw + (sl - sw) * am.x * am.x, (sl - sw) * am.x * am.y, (sl - sw) * am.x * am.z, 0,
+      (sl - sw) * am.y * am.x, sw + (sl - sw) * am.y * am.y, (sl - sw) * am.y * am.z, 0,
+      (sl - sw) * am.z * am.x, (sl - sw) * am.z * am.y, sw + (sl - sw) * am.z * am.z, 0, 0, 0, 0, 1);
+    const a0 = am.clone().applyMatrix3(Rh3).normalize(), a1 = lt > 1e-3 ? B.clone().sub(A).normalize() : a0;
+    const q = new THREE.Quaternion().setFromUnitVectors(a0, a1);
+    return T(A).multiply(new THREE.Matrix4().makeRotationFromQuaternion(q)).multiply(Rh).multiply(Sax).multiply(T(ma.clone().negate()));
+  };
+  const thighL = legBone(HL, P[LM.knL], bind.hipL, bind.kneeL), thighR = legBone(HR, P[LM.knR], bind.hipR, bind.kneeR);
+  const shinL = legBone(P[LM.knL], P[LM.anL], bind.kneeL, bind.ankleL), shinR = legBone(P[LM.knR], P[LM.anR], bind.kneeR, bind.ankleR);
 
   // what hides the cloth: forearms and hands in front of it, upper arms crossing the chest, the neck and head
   const w = t.shoulderPx, front = (p: THREE.Vector3) => p.clone().sub(sM).dot(Z) > w * 0.22;
@@ -127,13 +157,16 @@ export function solve(t: Tracked, bind: Bind, sway: Sway, dt: number, prevArm: {
   const cap = (a: THREE.Vector3, b: THREE.Vector3, r: number, on = true): Capsule => ({ a, b, r, on });
   const hand = (wr: number, ix: number) => cap(P[wr], seen(ix) ? mid(P[wr], P[ix]) : P[wr], w * 0.09, seen(wr));
   return {
-    bones: [chest, hip, armL, armR],
+    bones: [chest, hip, armL, armR, thighL, thighR, shinL, shinR], legs: t.legs,
     occluders: {
       forearmL: cap(P[LM.elL], P[LM.wrL], w * 0.085, seen(LM.elL) && seen(LM.wrL)),
       forearmR: cap(P[LM.elR], P[LM.wrR], w * 0.085, seen(LM.elR) && seen(LM.wrR)),
       upperL: cap(SL.clone().lerp(P[LM.elL], 0.35), P[LM.elL], w * 0.12, seen(LM.elL) && front(P[LM.elL])),
       upperR: cap(SR.clone().lerp(P[LM.elR], 0.35), P[LM.elR], w * 0.12, seen(LM.elR) && front(P[LM.elR])),
-      neck: cap(sM.clone().addScaledVector(Y, w * 0.16), ears, w * 0.16, t.facing === 'front'),
+      neck: cap(sM.clone().addScaledVector(Y, w * 0.1), ears, w * 0.16, t.facing === 'front'),
+      // the base of the neck and the top of the back (trapezius): on a person they fill the collar, so the inside of
+      // the back neckband is never seen through the front opening
+      yoke: cap(sM.clone().addScaledVector(X, -w * 0.22).addScaledVector(Y, w * 0.19).addScaledVector(Z, -w * 0.09), sM.clone().addScaledVector(X, w * 0.22).addScaledVector(Y, w * 0.19).addScaledVector(Z, -w * 0.09), w * 0.13, t.facing === 'front'),
       head: cap(ears, ears.clone().addScaledVector(Y, w * 0.25), w * 0.3, true),
       handL: hand(LM.wrL, LM.idxL), handR: hand(LM.wrR, LM.idxR),
     },

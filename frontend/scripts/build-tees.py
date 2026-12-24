@@ -1,12 +1,14 @@
-# Usage: python build-tees.py public/products public/fit3d
-# Tee textures from the shop's own product photos (one per colour): front as photographed, a clean back (no print or
-# neck label), a plain side patch, and row tables (torso and sleeve widths) so the 3D tee can take the photo row by row.
+# Usage: python build-tees.py <frames dir> public/fit3d
+# Tee textures taken only from each colour's own product video (public/products/dv-essential-tee-<colour>.mp4): its
+# first frame, the straight-on front, exported as PNG named dv-essential-tee-<colour>-00.png (see build-jeans.py).
+# The videos never show the back, so the back is the same cloth with the print and neck label taken off. Also a plain
+# side patch, and row tables (torso and sleeve widths) so the 3D tee can take the picture row by row.
 import cv2, numpy as np, json, sys
 from scipy import ndimage as nd
 src, out = sys.argv[1], sys.argv[2]
 meta = {}
 for c in ['black', 'navy', 'olive', 'maroon']:
-    im = cv2.imread(f'{src}/dv-essential-tee-{c}.jpg').astype(np.float32); h, w = im.shape[:2]
+    im = cv2.imread(f'{src}/dv-essential-tee-{c}-00.png').astype(np.float32); h, w = im.shape[:2]
     # background: each row's colour at the far edges
     bg = (np.median(im[:, :25], 1) + np.median(im[:, -25:], 1)) / 2
     diff = np.abs(im - bg[:, None, :]).max(2)
@@ -62,9 +64,14 @@ for c in ['black', 'navy', 'olive', 'maroon']:
     mk = np.zeros((h, w), np.float32); mk[top - 4:y1, cxm - 70:cxm + 70] = 1; mk = cv2.GaussianBlur(mk, (0, 0), 6)[..., None]
     back = back * (1 - mk) + np.median(im[er], 0) * mk
     # garment only: the background filled from the nearest cloth, so samples at the edge never pick up the backdrop
+    # (taken from well inside the edge, where the studio rim light and backdrop don't reach, and settled towards the
+    # cloth's own colour, so a shoulder or sleeve sampled a little wide stays the same cloth)
+    deep = nd.binary_erosion(m, iterations=10); med = np.median(im[er], 0)
     def solid(img):
-        _, (iy, ix) = nd.distance_transform_edt(~er, return_indices=True)
-        o = img[iy, ix]; return np.where(er[..., None], img, cv2.GaussianBlur(o, (0, 0), 4))
+        _, (iy, ix) = nd.distance_transform_edt(~deep, return_indices=True)
+        o = cv2.GaussianBlur(img[iy, ix], (0, 0), 6) * 0.5 + med * 0.5
+        rim = (er & ~deep)[..., None]
+        return np.where(deep[..., None], img, np.where(rim, img * 0.4 + o * 0.6, o))
     X0, X1, Y0, Y1 = max(0, int(np.flatnonzero(m.any(0))[0]) - 6), min(w, int(np.flatnonzero(m.any(0))[-1]) + 7), max(0, top - 6), min(h, hem + 7)
     cv2.imwrite(f'{out}/tee-{c}.jpg', solid(front)[Y0:Y1, X0:X1], [cv2.IMWRITE_JPEG_QUALITY, 90])
     cv2.imwrite(f'{out}/tee-{c}-back.jpg', solid(back)[Y0:Y1, X0:X1], [cv2.IMWRITE_JPEG_QUALITY, 90])

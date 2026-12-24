@@ -17,7 +17,7 @@ function Room() {
   useEffect(() => { api<{ items: Product[] }>('/products?limit=48').then((r) => setProducts(r.items)).catch((e) => setErr(e.message)); }, []);
   if (err) return <div className="p-20 text-center"><p className="text-lg">The shop couldn&apos;t load: {err}</p><button type="button" onClick={() => window.location.reload()} className="btn mt-6">Try again</button></div>;
   if (!products) return <div className="h-[calc(100vh-72px)] bg-neutral-950" aria-busy="true" />;
-  return <ARTryOn products={products} initialSlug={q.get('product') ?? undefined} initialSize={q.get('size') ?? undefined} />;
+  return <ARTryOn products={products} initialSlug={q.get('product') ?? undefined} initialSize={q.get('size') ?? undefined} initialJeans={q.get('jeans') ?? undefined} />;
 }
 
 export default function TryOnPage() {
