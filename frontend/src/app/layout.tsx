@@ -6,6 +6,7 @@ import { ToastProvider } from '@/components/Toast';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { Analytics } from "@vercel/analytics/next";
+import GoogleAnalytics from "@/components/GoogleAnalytics";
 
 const sans = Inter({ subsets: ['latin'], variable: '--font-sans' });
 const display = Cormorant_Garamond({ subsets: ['latin'], weight: ['400', '500', '600'], style: ['normal', 'italic'], variable: '--font-display' });
@@ -18,7 +19,7 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, view
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${sans.variable} ${display.variable}`}>
-      <body><AuthProvider><ToastProvider><Header /><main className="min-h-[60vh]">{children}</main><Footer /></ToastProvider></AuthProvider><Analytics /></body>
+      <body><AuthProvider><ToastProvider><Header /><main className="min-h-[60vh]">{children}</main><Footer /></ToastProvider></AuthProvider><Analytics /><GoogleAnalytics /></body>
     </html>
   );
 }
