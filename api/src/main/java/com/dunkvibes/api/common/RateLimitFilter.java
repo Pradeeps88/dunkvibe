@@ -20,7 +20,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Requests per minute per address: 120 overall, fewer for sign-in and one-time codes (same limits as before).
+ * Requests per minute per address, matching the Nest API's throttler, which counts each endpoint separately: 120 per
+ * route, fewer for sign-in and one-time codes. A route is the method plus the first two path segments, so ids further
+ * along (/manage/masters/{id}) share one count. An overall cap of 600 per address stops anyone spreading a flood
+ * across many routes.
  * Runs after the security chain, so CORS has already answered preflights (not counted) and put its headers on the
  * response: a browser then sees the 429 and its message instead of a CORS error.
  */
@@ -29,6 +32,7 @@ import jakarta.servlet.http.HttpServletResponse;
 public class RateLimitFilter extends OncePerRequestFilter {
   private static final Map<String, Integer> STRICT = Map.of(
       "/auth/otp/send", 5, "/auth/password/forgot", 5, "/auth/password/reset", 10, "/auth/register", 10, "/auth/login", 10);
+  static final int PER_ROUTE = 120, OVERALL = 600;
   private final Map<String, Deque<Long>> hits = new ConcurrentHashMap<>();
   private final ObjectMapper json;
 
@@ -39,7 +43,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
     String path = req.getRequestURI().substring(req.getContextPath().length());
     String ip = req.getRemoteAddr();
     Integer strict = "POST".equals(req.getMethod()) ? STRICT.get(path) : null;
-    if (!allow(ip + "|*", 120) || (strict != null && !allow(ip + "|" + path, strict))) {
+    boolean ok = strict != null ? allow(ip + "|" + path, strict) : allow(ip + "|" + route(req.getMethod(), path), PER_ROUTE);
+    if (!ok || !allow(ip + "|*", OVERALL)) {
       res.setStatus(429); res.setContentType("application/json");
       json.writeValue(res.getOutputStream(), ErrorHandler.body(HttpStatus.TOO_MANY_REQUESTS, "ThrottlerException: Too Many Requests"));
       return;
@@ -54,7 +59,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
     hits.entrySet().removeIf(e -> { synchronized (e.getValue()) { Long last = e.getValue().peekLast(); return last == null || now - last > 60_000; } });
   }
 
-  private boolean allow(String key, int limit) {
+  /** GET /orders/abc/cancel → "GET /orders/abc"; GET /products → "GET /products". */
+  static String route(String method, String path) {
+    String[] seg = path.split("/");
+    StringBuilder b = new StringBuilder(method).append(' ');
+    for (int i = 1, n = 0; i < seg.length && n < 2; i++) if (!seg[i].isEmpty()) { b.append('/').append(seg[i]); n++; }
+    return b.toString();
+  }
+
+  boolean allow(String key, int limit) {
     long now = System.currentTimeMillis();
     Deque<Long> q = hits.computeIfAbsent(key, k -> new ArrayDeque<>());
     synchronized (q) {
