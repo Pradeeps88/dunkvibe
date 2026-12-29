@@ -1,0 +1,68 @@
+# Render Blueprint for the Java (Spring Boot) store API. It is separate from the repo's root render.yaml (the Node API),
+# so creating one never changes the other. To use it: Render Dashboard > New > Blueprint > pick this repo, and set the
+# Blueprint path to api/render.yaml. Fill in the "sync: false" values when Render asks.
+#
+# Use the same DATABASE_URL and JWT_SECRET as the API that runs today, so the shop's data and customers' logins carry
+# over. Then point the website at it by setting DV_API_URL=https://<this service>.onrender.com/api in the Vercel
+# project "dunkvibe" and redeploying.
+#
+# Payment-help calls stay off here (RECOVERY_CALLS_ENABLED=false) so that, while both APIs run, a customer is never
+# called twice. Turn them on here and off on the other API when you switch over.
+services:
+  - type: web
+    name: dunkvibes-api-java
+    runtime: docker
+    rootDir: api
+    dockerfilePath: ./Dockerfile
+    plan: starter        # always on; the free plan sleeps
+    region: singapore
+    healthCheckPath: /api/actuator/health
+    envVars:
+      - key: PRODUCTION
+        value: "true"
+      - key: DATABASE_URL          # same Postgres as today (postgresql://user:pass@host/db?sslmode=require)
+        sync: false
+      - key: JWT_SECRET            # same as the current API, or everyone is signed out on the switch
+        sync: false
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      - key: CORS_ORIGIN
+        value: https://www.dunkvibes.com,https://dunkvibes.com
+      - key: CLOUDINARY_URL        # cloudinary://API_KEY:API_SECRET@CLOUD_NAME (product photo uploads)
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: PAYMENT_DEMO
+        value: "false"
+      - key: MAIL_PROVIDER
+        value: smtp
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS             # Gmail App Password
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: RECOVERY_CALLS_ENABLED
+        value: "false"
+      - key: EXOTEL_ACCOUNT_SID
+        sync: false
+      - key: EXOTEL_API_KEY
+        sync: false
+      - key: EXOTEL_API_TOKEN
+        sync: false
+      - key: EXOTEL_CALLER_ID
+        sync: false
+      - key: EXOTEL_HOST
+        value: api.in.exotel.com
+      - key: EXOTEL_STREAM_URL     # wss://<this service's onrender.com host>/api/agentstream
+        sync: false
+      - key: RECOVERY_STREAM_SECRET
+        generateValue: true
+      - key: OPENAI_API_KEY
+        sync: false

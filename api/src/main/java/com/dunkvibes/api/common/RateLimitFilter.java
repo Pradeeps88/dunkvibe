@@ -6,7 +6,7 @@ import java.util.Deque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.springframework.core.Ordered;
+import org.springframework.boot.autoconfigure.security.SecurityProperties;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -19,9 +19,13 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-/** Requests per minute per address: 120 overall, fewer for sign-in and one-time codes (same limits as before). */
+/**
+ * Requests per minute per address: 120 overall, fewer for sign-in and one-time codes (same limits as before).
+ * Runs after the security chain, so CORS has already answered preflights (not counted) and put its headers on the
+ * response: a browser then sees the 429 and its message instead of a CORS error.
+ */
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE + 10)
+@Order(SecurityProperties.DEFAULT_FILTER_ORDER + 1)
 public class RateLimitFilter extends OncePerRequestFilter {
   private static final Map<String, Integer> STRICT = Map.of(
       "/auth/otp/send", 5, "/auth/password/forgot", 5, "/auth/password/reset", 10, "/auth/register", 10, "/auth/login", 10);

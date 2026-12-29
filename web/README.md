@@ -33,6 +33,6 @@ Build settings (environment variables):
 | `NEXT_PUBLIC_GA_ID` | Google Analytics 4 | `G-5Q9DVTCM9Q` |
 | `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` | Search Console / Bing verification tags | none |
 
-The Vercel project "dunkvibe" builds from the `frontend/` folder. `frontend/vercel.json` tells it to install and build this folder instead and serve the result: real files first, `/x` → `x.html`, everything else → `app.html` (the app shell). To go back to the Next.js site, delete `frontend/vercel.json` and the `engines` entry in `frontend/package.json`, then push.
+The Vercel project "dunkvibe" builds from the `frontend/` folder. `frontend/vercel.json` tells it to install and build this folder instead and serve the result: real files first, `/x` → `x.html`, everything else → `app.html` (the app shell). The build runs `frontend/vercel-build.sh`, which uses a Node version Angular accepts (downloading one if the build machine's is too old). To go back to the Next.js site, delete `frontend/vercel.json` and push.
 
 Products are read from the API at build time for their pages and the sitemap. A product added later still works (it falls back to the app shell) and gets its own page head at the next deploy.

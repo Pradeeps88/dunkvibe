@@ -39,8 +39,5 @@
     "Chrome >= 64",
     "Firefox >= 67",
     "Samsung >= 10"
-  ],
-  "engines": {
-    "node": "24.x"
-  }
+  ]
 }
