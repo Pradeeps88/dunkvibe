@@ -15,11 +15,20 @@ export class AuthService {
   constructor() {
     this.readyPromise = (async () => {
       if (!getToken()) return;
-      try {
-        const u = await api<User>('/auth/me');
-        this.user.set(u);
-        if (u.role === 'CUSTOMER') this.refreshCart();
-      } catch { clearToken(); }
+      // Only a rejected session (401/403) signs the visitor out. A busy server (429) or a network blip gets one retry
+      // and otherwise leaves the saved session alone, so a reload can pick it up again.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const u = await api<User>('/auth/me');
+          this.user.set(u);
+          if (u.role === 'CUSTOMER') this.refreshCart();
+          return;
+        } catch (e) {
+          const status = (e as { status?: number }).status;
+          if (status === 401 || status === 403) { clearToken(); return; }
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
+        }
+      }
     })().finally(() => this.ready.set(true));
   }
 

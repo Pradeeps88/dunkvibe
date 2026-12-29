@@ -45,7 +45,7 @@ export async function api<T = any>(path: string, opts: RequestInit = {}): Promis
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const msg = Array.isArray(data.message) ? data.message.join(', ') : data.message;
-    throw new Error(msg || `Request failed (${res.status})`);
+    throw Object.assign(new Error(msg || `Request failed (${res.status})`), { status: res.status });
   }
   return data as T;
 }
