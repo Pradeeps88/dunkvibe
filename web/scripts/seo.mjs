@@ -8,8 +8,10 @@
 // API can't be reached, the product pages and their sitemap entries are skipped and everything else is still written.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const OUT = new URL('../dist/web/browser/', import.meta.url).pathname;
+// fileURLToPath keeps the path valid on Windows too (URL.pathname gives /C:/... with %20 for spaces).
+const OUT = fileURLToPath(new URL('../dist/web/browser/', import.meta.url));
 const SITE = (process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://www.dunkvibes.com').replace(/\/$/, '');
 const API = (process.env.DV_API_URL || process.env.NEXT_PUBLIC_API_URL || (process.env.VERCEL ? 'https://dunkvibe-api.vercel.app/api' : 'http://localhost:4101/api')).replace(/\/$/, '');
 const GA = process.env.GA_ID || process.env.NEXT_PUBLIC_GA_ID || 'G-5Q9DVTCM9Q'; // public ID, as on the previous site
