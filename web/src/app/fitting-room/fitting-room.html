@@ -1,0 +1,191 @@
+<div class="flex h-full flex-col pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:flex-row">
+  <!-- Viewport: camera + 3D garment, or the 3D inspector -->
+  <section class="relative min-h-0 flex-1 overflow-hidden bg-[#0b0b0c]">
+    <video #video class="hidden" muted playsinline aria-hidden="true"></video>
+    <div #viewport class="absolute inset-0" [class.-scale-x-100]="mirrored()"
+      (pointerdown)="dragStart($event)" (pointermove)="dragMove($event)" (pointerup)="dragEnd()" (pointercancel)="dragEnd()"></div>
+
+    <!-- top bar, below the status bar / Dynamic Island -->
+    <header class="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 bg-gradient-to-b from-black/70 to-transparent px-4 pb-10 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:px-6">
+      <button (click)="close()" class="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-white/10 backdrop-blur-md transition hover:bg-white/20" aria-label="Close the fitting room">
+        <dv-icon name="back" />
+      </button>
+      <div class="min-w-0 flex-1 text-center">
+        <p class="text-[10px] font-semibold uppercase tracking-[0.3em] text-white/50">Fitting room</p>
+        <p class="mt-0.5 truncate font-display text-lg leading-tight md:text-xl">{{ product()?.name ?? ' ' }}</p>
+      </div>
+      <!-- privacy indicator: always visible, says exactly what the camera is doing -->
+      <div class="pointer-events-auto flex h-10 items-center gap-2 rounded-full px-3 text-[11px] font-medium backdrop-blur-md" role="status" aria-live="polite"
+        [class]="cameraOn() ? 'bg-emerald-500/15 text-emerald-200 ring-1 ring-emerald-400/40' : 'bg-white/10 text-white/60'">
+        <span class="relative flex h-2 w-2">
+          @if (cameraOn()) { <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span> }
+          <span class="relative inline-flex h-2 w-2 rounded-full" [class]="cameraOn() ? 'bg-emerald-400' : 'bg-white/40'"></span>
+        </span>
+        <span class="hidden sm:inline">{{ cameraOn() ? 'Camera on · stays on this device' : 'Camera off' }}</span>
+        <span class="sm:hidden">{{ cameraOn() ? 'Camera on' : 'Off' }}</span>
+      </div>
+    </header>
+
+    <!-- states over the viewport -->
+    @if (loadError()) {
+      <div class="absolute inset-0 z-20 flex items-center justify-center p-6">
+        <div class="max-w-sm rounded-3xl bg-white/5 p-8 text-center ring-1 ring-white/10 backdrop-blur-xl">
+          <p class="font-display text-3xl">Can’t open this</p>
+          <p class="mt-3 text-sm text-white/60">{{ loadError() }}</p>
+          <a routerLink="/shop" class="mt-6 inline-flex rounded-full bg-white px-6 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-black">Back to the shop</a>
+        </div>
+      </div>
+    } @else if (garment() && !garment()!.ok) {
+      @let g = $any(garment());
+      <div class="absolute inset-0 z-20 flex items-center justify-center p-6">
+        <div class="max-w-md rounded-3xl bg-white/5 p-8 text-center ring-1 ring-white/10 backdrop-blur-xl">
+          <dv-icon name="cube" size="34" class="text-white/40" />
+          <p class="mt-4 font-display text-3xl">Not in the fitting room yet</p>
+          <p class="mt-3 text-sm text-white/60">{{ g.reason }} We show only a product’s own 3D garment, never another product’s.</p>
+          <p class="mt-4 rounded-xl bg-black/40 px-4 py-3 text-left font-mono text-[11px] leading-relaxed text-white/40">Needed: {{ g.needed }}</p>
+          <button (click)="close()" class="mt-6 inline-flex rounded-full bg-white px-6 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-black">Back to the product</button>
+        </div>
+      </div>
+    } @else {
+      @if (stage() === 'intro' || stage() === 'paused') {
+        <div #intro class="absolute inset-x-0 bottom-0 z-20 p-3 sm:p-4 sm:pb-6 md:p-8">
+          <div class="mx-auto max-w-md rounded-3xl bg-black/60 p-4 ring-1 sm:p-6 ring-white/10 backdrop-blur-xl">
+            <p class="font-display text-2xl leading-tight sm:text-3xl">{{ stage() === 'paused' ? 'Camera paused' : 'See it on you' }}</p>
+            <p class="mt-2 hidden text-sm text-white/65 sm:block">{{ stage() === 'paused' ? 'The camera switched off when you left the page.' : 'Stand back so your head, shoulders and hips are in view. The tee is fitted to your body as you move and turn.' }}</p>
+            <ul class="mt-3 space-y-1.5 text-xs text-white/55 sm:mt-4">
+              <li class="flex gap-2"><dv-icon name="lock" size="14" class="mt-px text-emerald-300" />Processed on this device. Nothing is uploaded, stored or recorded.</li>
+              <li class="flex gap-2"><dv-icon name="eye" size="14" class="mt-px text-white/50" />The camera turns off when you close the fitting room.</li>
+            </ul>
+            <button (click)="startCamera()" class="mt-4 flex sm:mt-5 w-full items-center justify-center gap-2 rounded-full bg-white py-3.5 text-xs font-semibold uppercase tracking-[0.18em] text-black transition hover:bg-white/90">
+              <dv-icon name="camera" size="18" /> {{ stage() === 'paused' ? 'Turn the camera back on' : 'Try it on' }}
+            </button>
+            <p class="mt-3 hidden text-center text-[11px] text-white/40 sm:block">Or drag the garment to turn it in 3D.</p>
+          </div>
+        </div>
+      } @else if (stage() === 'starting') {
+        <div class="absolute inset-0 z-20 flex items-center justify-center">
+          <div class="flex items-center gap-3 rounded-full bg-black/60 px-5 py-3 text-sm backdrop-blur-xl"><span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>Starting the camera…</div>
+        </div>
+      } @else if (stage() === 'error' && problemText()) {
+        <div #intro class="absolute inset-x-0 bottom-0 z-20 p-4 pb-6 md:p-8">
+          <div class="mx-auto max-w-md rounded-3xl bg-black/70 p-6 ring-1 ring-red-400/30 backdrop-blur-xl">
+            <p class="font-display text-2xl">{{ problemText()![0] }}</p>
+            <p class="mt-2 text-sm text-white/65">{{ problemText()![1] }}</p>
+            <div class="mt-5 flex gap-2">
+              @if (problem() !== 'webgl') { <button (click)="startCamera()" class="flex-1 rounded-full bg-white py-3 text-xs font-semibold uppercase tracking-[0.15em] text-black">Try again</button> }
+              <button (click)="stage.set('intro')" class="flex-1 rounded-full bg-white/10 py-3 text-xs font-semibold uppercase tracking-[0.15em]">View in 3D</button>
+            </div>
+          </div>
+        </div>
+      }
+      @if (stage() === 'live' && mode() === 'live') {
+        @if (hint()) { <div class="absolute inset-x-0 top-[calc(env(safe-area-inset-top)+5rem)] z-10 mx-auto w-fit max-w-[90%] rounded-full bg-black/60 px-4 py-2 text-center text-xs backdrop-blur-md">{{ hint() }}</div> }
+        @else if (facing()) { <div class="absolute left-4 top-[calc(env(safe-area-inset-top)+5rem)] z-10 rounded-full bg-black/50 px-3 py-1.5 text-[11px] text-white/80 backdrop-blur-md">{{ facing() === 'front' ? 'Front · turn round to see the back' : 'Back view' }}</div> }
+      }
+      @if (!garmentReady() && !loadError()) {
+        <div class="absolute inset-0 z-10 flex items-center justify-center"><span class="h-6 w-6 animate-spin rounded-full border-2 border-white/20 border-t-white"></span></div>
+      }
+    }
+
+    <!-- view controls -->
+    @if (garment()?.ok) {
+      <div class="absolute inset-x-0 z-10 flex flex-col items-center gap-2 px-4" [class]="stage() === 'intro' || stage() === 'paused' || stage() === 'error' ? 'top-[calc(env(safe-area-inset-top)+4.5rem)]' : 'bottom-4'">
+        <div class="flex rounded-full bg-black/55 p-1 text-[11px] font-semibold uppercase tracking-[0.14em] ring-1 ring-white/10 backdrop-blur-md" role="tablist" aria-label="View">
+          <button role="tab" [attr.aria-selected]="mode() === 'live'" (click)="setMode('live')" class="flex items-center gap-1.5 rounded-full px-4 py-2 transition" [class]="mode() === 'live' ? 'bg-white text-black' : 'text-white/70'"><dv-icon name="camera" size="14" />Live</button>
+          <button role="tab" [attr.aria-selected]="mode() === 'inspect'" (click)="setMode('inspect')" class="flex items-center gap-1.5 rounded-full px-4 py-2 transition" [class]="mode() === 'inspect' ? 'bg-white text-black' : 'text-white/70'"><dv-icon name="cube" size="14" />3D</button>
+        </div>
+        @if (mode() === 'inspect') {
+          <div class="flex gap-1 rounded-full bg-black/45 p-1 text-[11px] font-medium ring-1 ring-white/10 backdrop-blur-md" aria-label="Angle">
+            @for (v of views; track v[0]; let i = $index) {
+              <button (click)="pickView(i)" [attr.aria-pressed]="view() === i" class="rounded-full px-3.5 py-1.5 transition" [class]="view() === i ? 'bg-white/90 text-black' : 'text-white/70 hover:text-white'">{{ v[0] }}</button>
+            }
+          </div>
+        }
+      </div>
+    }
+    @if (stage() === 'live') {
+      <div class="absolute right-4 top-[calc(env(safe-area-inset-top)+4.5rem)] z-10 flex flex-col gap-2">
+        <button (click)="flipCamera()" class="flex h-10 w-10 items-center justify-center rounded-full bg-black/50 backdrop-blur-md" aria-label="Switch camera"><dv-icon name="flip" size="18" /></button>
+        <button (click)="stopCamera()" class="flex h-10 w-10 items-center justify-center rounded-full bg-black/50 backdrop-blur-md" aria-label="Turn the camera off"><dv-icon name="close" size="18" /></button>
+      </div>
+    }
+  </section>
+
+  <!-- Controls: colour, size, fit, capture, add to bag -->
+  @if (product(); as p) {
+    <aside class="relative z-10 max-h-[42svh] shrink-0 overflow-y-auto overscroll-contain border-t border-white/10 bg-[#111113] px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-4 md:px-6 lg:max-h-none lg:w-[380px] lg:border-l lg:border-t-0 lg:pt-[calc(env(safe-area-inset-top)+1.5rem)]">
+      <div class="flex items-baseline justify-between gap-3">
+        <div class="min-w-0">
+          <p class="truncate text-sm font-semibold">{{ p.name }}</p>
+          <p class="text-xs text-white/45">{{ cutInfo()?.label ?? p.fit }} · {{ p.fabric }}</p>
+        </div>
+        <p class="text-lg font-semibold">{{ inr(p.price) }}</p>
+      </div>
+
+      @if (siblings().length > 1) {
+        <div class="mt-4">
+          <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/40">Colour</p>
+          <div class="mt-2 flex gap-2.5">
+            @for (s of siblings(); track s.id) {
+              <button (click)="pickColour(s)" [attr.aria-label]="s.name" [attr.aria-pressed]="s.slug === p.slug" [title]="s.name"
+                class="h-9 w-9 rounded-full ring-offset-2 ring-offset-[#111113] transition" [class]="s.slug === p.slug ? 'ring-2 ring-white' : 'ring-1 ring-white/20 hover:ring-white/60'" [style.background]="s.color"></button>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="mt-4">
+        <div class="flex items-baseline justify-between">
+          <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/40">Size</p>
+          @if (suggestion()) { <p class="text-[11px] text-white/55">Your fit scan suggests <b class="text-white">{{ suggestion() }}</b></p> }
+        </div>
+        <div class="mt-2 grid grid-cols-5 gap-2">
+          @for (v of p.variants; track v.id) {
+            <button (click)="pickSize(v.size)" [disabled]="!v.stock" [attr.aria-pressed]="size() === v.size"
+              class="h-11 rounded-xl text-sm font-semibold transition disabled:cursor-not-allowed disabled:text-white/25 disabled:line-through"
+              [class]="size() === v.size ? 'bg-white text-black' : 'bg-white/[0.06] text-white ring-1 ring-white/10 hover:ring-white/40'">{{ v.size }}</button>
+          }
+        </div>
+        @if (measured(); as m) {
+          <p class="mt-2 text-[11px] text-white/40">{{ size() }} garment: chest {{ m.chest }} cm · length {{ m.length }} cm · shoulder {{ m.shoulder }} cm</p>
+        }
+      </div>
+
+      @if (report(); as r) {
+        <div class="mt-4 rounded-2xl bg-white/[0.04] p-3.5 ring-1 ring-white/10">
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div><p class="text-[10px] uppercase tracking-[0.18em] text-white/40">Chest</p><p class="mt-1 text-sm font-semibold">{{ r.chest.word }}</p><p class="text-[10px] text-white/40">{{ r.chest.ease >= 0 ? '+' : '' }}{{ r.chest.ease }} cm</p></div>
+            <div><p class="text-[10px] uppercase tracking-[0.18em] text-white/40">Waist</p><p class="mt-1 text-sm font-semibold">{{ r.waist.word }}</p><p class="text-[10px] text-white/40">{{ r.waist.ease >= 0 ? '+' : '' }}{{ r.waist.ease }} cm</p></div>
+            <div><p class="text-[10px] uppercase tracking-[0.18em] text-white/40">Length</p><p class="mt-1 text-sm font-semibold">{{ r.length.word }}</p></div>
+          </div>
+          <p class="mt-2.5 text-center text-[10px] leading-snug text-white/40">
+            @if (r.source === 'scan') { Compared with your fit scan. A guide, not a guarantee of fit. }
+            @else if (r.source === 'profile') { Compared with the measurements you entered. A guide only. }
+            @else { Estimated from the camera{{ r.calibrated ? ', scaled to your height' : '' }} — not a measurement. <a routerLink="/fit" class="underline">Do the fit scan</a> for a closer guide. }
+          </p>
+        </div>
+      }
+
+      <!-- on a phone the panel scrolls (the camera view keeps most of the screen) and this row stays in reach -->
+      <div class="sticky bottom-0 -mx-4 mt-4 flex gap-2.5 bg-[#111113] px-4 pt-2 md:-mx-6 md:px-6 lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pt-0">
+        <button (click)="capture()" [disabled]="!garmentReady()" class="flex h-12 w-14 shrink-0 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20 disabled:opacity-40" aria-label="Capture a picture"><dv-icon name="camera" /></button>
+        <button (click)="addToBag()" [disabled]="busy() || !variant()?.stock" class="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white text-xs font-semibold uppercase tracking-[0.15em] text-black transition hover:bg-white/90 disabled:opacity-50">
+          <dv-icon name="bag" size="18" /> {{ busy() ? 'Adding…' : 'Add to bag · ' + size() }}
+        </button>
+      </div>
+    </aside>
+  }
+
+  <!-- capture preview -->
+  @if (shot(); as s) {
+    <div class="absolute inset-0 z-30 flex flex-col bg-black/90 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-[calc(env(safe-area-inset-top)+1rem)] backdrop-blur-xl" role="dialog" aria-label="Your picture">
+      <img [src]="s" alt="Your fitting room picture" class="mx-auto min-h-0 w-auto max-w-full flex-1 rounded-2xl object-contain" />
+      <p class="mt-3 text-center text-[11px] text-white/45">Kept on this device. Saving downloads it to your phone or computer.</p>
+      <div class="mx-auto mt-3 flex w-full max-w-md gap-2">
+        <button (click)="retake()" class="flex flex-1 items-center justify-center gap-2 rounded-full bg-white/10 py-3 text-xs font-semibold uppercase tracking-[0.14em]"><dv-icon name="rotate" size="16" />Retake</button>
+        <button (click)="save()" class="flex flex-1 items-center justify-center gap-2 rounded-full bg-white/10 py-3 text-xs font-semibold uppercase tracking-[0.14em]"><dv-icon name="download" size="16" />Save</button>
+        <button (click)="addToBag(); retake()" [disabled]="!variant()?.stock" class="flex flex-1 items-center justify-center gap-2 rounded-full bg-white py-3 text-xs font-semibold uppercase tracking-[0.14em] text-black"><dv-icon name="bag" size="16" />Add</button>
+      </div>
+    </div>
+  }
+</div>

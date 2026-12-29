@@ -1,0 +1,75 @@
+# Every setting comes from the same environment variables the current API uses (render.yaml), so the two can share a
+# database and logins during the switch. DATABASE_URL may be a postgresql:// URL (Neon, Render) or jdbc:postgresql://.
+server:
+  port: ${PORT:4100}
+  servlet:
+    context-path: /api
+  forward-headers-strategy: framework
+  error:
+    include-message: always
+
+spring:
+  application:
+    name: dunkvibes-api
+  datasource:
+    url: ${JDBC_URL:jdbc:postgresql://localhost:5432/dunkvibe_dev}
+    username: ${DB_USER:}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DB_POOL:5}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none # the schema belongs to the database as it is; nothing is created or altered from here
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    properties:
+      hibernate:
+        globally_quoted_identifiers: true
+        jdbc:
+          time_zone: UTC
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: true # like the current API: fields it doesn't know are refused
+    default-property-inclusion: always
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+dv:
+  jwt-secret: ${JWT_SECRET:dev-only-secret-change-me}
+  jwt-expires-in: ${JWT_EXPIRES_IN:1d}
+  cors-origin: ${CORS_ORIGIN:http://localhost:4200,http://localhost:3000}
+  production: ${PRODUCTION:false}
+  upload-dir: ${UPLOAD_DIR:uploads}
+  cloudinary-url: ${CLOUDINARY_URL:}
+  mail:
+    provider: ${MAIL_PROVIDER:console}
+    from: ${MAIL_FROM:}
+    smtp-host: ${SMTP_HOST:}
+    smtp-port: ${SMTP_PORT:587}
+    smtp-user: ${SMTP_USER:}
+    smtp-pass: ${SMTP_PASS:}
+  razorpay:
+    key-id: ${RAZORPAY_KEY_ID:}
+    key-secret: ${RAZORPAY_KEY_SECRET:}
+    demo: ${PAYMENT_DEMO:false}
+  recovery:
+    enabled: ${RECOVERY_CALLS_ENABLED:false}
+    stream-url: ${EXOTEL_STREAM_URL:}
+    stream-secret: ${RECOVERY_STREAM_SECRET:}
+    exotel-account-sid: ${EXOTEL_ACCOUNT_SID:}
+    exotel-api-key: ${EXOTEL_API_KEY:}
+    exotel-api-token: ${EXOTEL_API_TOKEN:}
+    exotel-caller-id: ${EXOTEL_CALLER_ID:}
+    exotel-host: ${EXOTEL_HOST:api.in.exotel.com}
+    openai-api-key: ${OPENAI_API_KEY:}

@@ -1,0 +1,8 @@
+{
+  "plugins": {
+    "tailwindcss": {},
+    "autoprefixer": {},
+    "./postcss-inset-fallback.js": {},
+    "./postcss-aspect-fallback.js": {}
+  }
+}

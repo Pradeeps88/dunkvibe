@@ -1,0 +1,105 @@
+@if (!hidden()) {
+<!-- Solid bar reaching up behind the notch, with a same-colour band (::before) above it so pulling down on iPhone never shows a gap. -->
+<header class="sticky top-0 z-40 -ml-[env(safe-area-inset-left)] -mr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-[calc(100%-1px)] before:h-[300vh] before:content-['']"
+  [class]="clear() ? 'bg-gradient-to-b from-[#111111] via-[#111111]/60 to-transparent text-white before:bg-[#111111]' : 'border-b border-neutral-200 bg-white/95 text-neutral-900 backdrop-blur-xl before:bg-white'">
+  <div class="mx-auto grid h-[72px] max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 md:px-6">
+    <div class="flex items-center">
+      <button class="lg:hidden" (click)="open.set(true)" aria-label="Menu"><dv-icon name="menu" stroke="1.3" /></button>
+      <nav class="hidden gap-7 text-[11px] font-medium uppercase tracking-[0.2em] lg:flex">
+        @for (n of nav; track n.href) {
+          @if (n.href === '/') {
+            <a routerLink="/" aria-label="Home" title="Home" class="-my-1 transition hover:opacity-60"><dv-icon name="home" stroke="1.4" /></a>
+          } @else if (!n.subs) {
+            <a [routerLink]="n.href | url" class="link-underline" [class.text-brand-accent]="route.path() === n.href">{{ n.label }}</a>
+          } @else {
+            <div class="group/nav relative" (mouseleave)="closedMenu() === n.href && closedMenu.set('')">
+              <a [routerLink]="n.href | url" (click)="pick(n.href)" class="link-underline">{{ n.label }}</a>
+              <div class="invisible absolute left-1/2 top-full z-50 w-64 -translate-x-1/2 pt-5 opacity-0 transition-all duration-200"
+                [class]="closedMenu() === n.href ? '' : 'group-hover/nav:visible group-hover/nav:opacity-100 group-focus-within/nav:visible group-focus-within/nav:opacity-100'">
+                <div class="rounded-2xl border border-neutral-200 bg-white p-2 text-neutral-900 shadow-xl">
+                  <a [routerLink]="n.href | url" (click)="pick(n.href)" class="block rounded-lg px-3 py-2 text-[11px] font-semibold hover:bg-neutral-100">All {{ n.label }}</a>
+                  @for (s of n.subs; track s.slug) {
+                    @if (count(n.cat, s); as c) {
+                      <a [routerLink]="(n.href + '&sub=' + s.slug) | url" (click)="pick(n.href)" class="flex items-center justify-between rounded-lg px-3 py-2 text-[11px] hover:bg-neutral-100">{{ s.name }}<span class="text-[10px] tracking-normal text-neutral-400">{{ c }}</span></a>
+                    } @else {
+                      <span class="flex items-center justify-between rounded-lg px-3 py-2 text-[11px] text-neutral-400">{{ s.name }}<span class="rounded-full bg-neutral-100 px-2 py-0.5 text-[9px] font-semibold tracking-[0.1em] text-neutral-500">Coming soon</span></span>
+                    }
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        }
+      </nav>
+    </div>
+    <a routerLink="/" aria-label="DUNK VIBES home" class="block shrink-0 justify-self-center transition-opacity hover:opacity-80">
+      <!-- fixed width and height: Safari can squash a height-only image in a grid column -->
+      <img [src]="clear() ? '/brand/logo-white.png' : '/brand/logo-black.png'" alt="DUNK VIBES — Wear your vibe" width="882" height="402" decoding="async" class="block h-11 w-[97px] max-w-none object-contain md:h-[52px] md:w-[114px]" />
+    </a>
+    <div class="flex items-center justify-end gap-3 sm:gap-5">
+      <a routerLink="/fit" aria-label="Find my size with the AI fit scan" title="Find my size (AI fit scan)" class="relative flex items-center gap-1.5 transition hover:opacity-60" [class.text-brand-accent]="route.path() === '/fit'">
+        <dv-icon name="scan" stroke="1.3" />
+        <span class="hidden text-[10px] font-semibold uppercase tracking-[0.18em] xl:inline">Fit AI</span>
+        <span class="absolute -right-1.5 -top-1 h-1.5 w-1.5 rounded-full xl:hidden" [class]="clear() ? 'bg-white' : 'bg-brand-accent'" aria-hidden="true"></span>
+      </a>
+      <button (click)="search.set(!search())" aria-label="Search" class="transition hover:opacity-60"><dv-icon name="search" stroke="1.3" /></button>
+      <dv-user-menu [light]="clear()" />
+      @if (!auth.user() || auth.user()!.role === 'CUSTOMER') {
+        <a routerLink="/cart" class="relative transition hover:opacity-60" aria-label="Cart">
+          <dv-icon name="bag" stroke="1.3" />
+          @if (auth.cartCount() > 0) {
+            <span class="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-semibold" [class]="(clear() ? 'bg-white text-black' : 'bg-brand text-white') + (bump() ? ' animate-pop' : '')">{{ auth.cartCount() }}</span>
+          }
+        </a>
+      }
+    </div>
+  </div>
+  <dv-search-panel [open]="search()" (closed)="search.set(false)" />
+</header>
+
+<!-- Mobile drawer -->
+<div [attr.aria-hidden]="!open()" class="fixed inset-0 z-50 transition-[visibility] duration-300 lg:hidden" [class]="open() ? 'visible' : 'pointer-events-none invisible'">
+  <div (click)="open.set(false)" class="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300" [class]="open() ? 'opacity-100' : 'opacity-0'"></div>
+  <aside (click)="drawerClick($event)" class="absolute left-0 top-0 flex h-full w-[82%] max-w-sm flex-col overflow-y-auto overscroll-contain bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(1.5rem+env(safe-area-inset-top))] shadow-2xl transition-transform duration-300 ease-out" [class]="open() ? 'translate-x-0' : '-translate-x-full'">
+    <div class="flex items-center justify-between">
+      <img src="/brand/logo-black.png" alt="DUNK VIBES" width="882" height="402" class="block h-10 w-[88px] max-w-none object-contain" />
+      <button (click)="open.set(false)" aria-label="Close"><dv-icon name="close" /></button>
+    </div>
+    <nav class="mt-10 flex flex-col gap-1">
+      @for (n of nav; track n.href; let i = $index) {
+        <div class="px-3 py-3 transition-all duration-300" [style.transition-delay]="open() ? (i * 50 + 100) + 'ms' : '0ms'" [class]="open() ? 'translate-x-0 opacity-100' : '-translate-x-4 opacity-0'">
+          <a [routerLink]="n.href | url" class="flex items-center gap-3 font-display text-2xl hover:opacity-70">@if (n.href === '/') { <dv-icon name="home" size="22" stroke="1.4" /> }{{ n.label }}</a>
+          @if (n.subs) {
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              @for (s of n.subs; track s.slug) {
+                @if (count(n.cat, s)) {
+                  <a [routerLink]="(n.href + '&sub=' + s.slug) | url" class="rounded-full border border-neutral-900 px-2.5 py-1 text-[11px] font-medium">{{ s.name }}</a>
+                } @else {
+                  <span class="rounded-full border border-neutral-200 px-2.5 py-1 text-[11px] text-neutral-400">{{ s.name }} · soon</span>
+                }
+              }
+            </div>
+          }
+        </div>
+      }
+    </nav>
+    @if (auth.user()?.role === 'CUSTOMER') {
+      @let u = auth.user()!;
+      <div class="mt-8 border-t pt-6">
+        <div class="mb-3 flex items-center gap-3 px-3">
+          <span class="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-900 text-xs font-semibold text-white">{{ initials(u.name) }}</span>
+          <div class="min-w-0"><div class="truncate font-semibold">{{ u.name }}</div><div class="truncate text-xs text-neutral-500">{{ u.email }}</div></div>
+        </div>
+        @for (a of accountNav; track a.href) {
+          <a [routerLink]="a.href" class="flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-neutral-100"><dv-icon [name]="a.icon" class="text-neutral-500" />{{ a.label }}</a>
+        }
+      </div>
+    }
+    <div class="mt-auto space-y-2 border-t pt-6 text-sm">
+      @if (auth.user()) { <button class="btn w-full" (click)="logout()"><dv-icon name="logout" /> Logout</button> }
+      @else { <a routerLink="/login" class="btn w-full">Login / Sign up</a> }
+      <div class="flex justify-end pt-2 text-neutral-500"><a routerLink="/admin/login">Admin login</a></div>
+    </div>
+  </aside>
+</div>
+}

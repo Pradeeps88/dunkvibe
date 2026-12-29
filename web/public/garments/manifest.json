@@ -1,0 +1,327 @@
+{
+  "generated": "2026-12-28T17:52:28.720Z",
+  "source": "https://dunkvibe-api.vercel.app/api",
+  "cuts": {
+    "regular": {
+      "label": "Regular fit",
+      "template": "/garments/tee-regular.glb",
+      "baseSize": "M",
+      "measurements": {
+        "S": {
+          "chest": 101,
+          "length": 70,
+          "shoulder": 42.8,
+          "sleeve": 20
+        },
+        "M": {
+          "chest": 106,
+          "length": 72,
+          "shoulder": 45,
+          "sleeve": 21
+        },
+        "L": {
+          "chest": 111,
+          "length": 74,
+          "shoulder": 47.2,
+          "sleeve": 22
+        },
+        "XL": {
+          "chest": 116,
+          "length": 76,
+          "shoulder": 49.4,
+          "sleeve": 23
+        },
+        "XXL": {
+          "chest": 121,
+          "length": 78,
+          "shoulder": 51.6,
+          "sleeve": 24
+        }
+      },
+      "measurementSource": "default grading — replace with the tech-pack measurements in scripts/build-garments.mjs",
+      "rig": {
+        "bones": [
+          "hips",
+          "chest",
+          "upperarm_L",
+          "upperarm_R"
+        ],
+        "bind": {
+          "shoulderL": [
+            0.185,
+            -0.04,
+            -0.005
+          ],
+          "shoulderR": [
+            -0.185,
+            -0.04,
+            -0.005
+          ],
+          "hipL": [
+            0.1,
+            -0.53,
+            0
+          ],
+          "hipR": [
+            -0.1,
+            -0.53,
+            0
+          ],
+          "armDirL": [
+            0.6819983600624985,
+            -0.7313537016191705,
+            0
+          ],
+          "armDirR": [
+            -0.6819983600624985,
+            -0.7313537016191705,
+            0
+          ]
+        }
+      },
+      "deformation": {
+        "morphs": {
+          "size_step": "one size per unit, M = 0",
+          "chest_out": "centimetres outward round the chest",
+          "waist_out": "centimetres outward round the waist and hem"
+        },
+        "sway": {
+          "stiffness": 140,
+          "damping": 0.55
+        }
+      }
+    },
+    "oversized": {
+      "label": "Oversized fit",
+      "template": "/garments/tee-oversized.glb",
+      "baseSize": "M",
+      "measurements": {
+        "S": {
+          "chest": 118,
+          "length": 73,
+          "shoulder": 53.5,
+          "sleeve": 24
+        },
+        "M": {
+          "chest": 124,
+          "length": 75,
+          "shoulder": 56,
+          "sleeve": 25
+        },
+        "L": {
+          "chest": 130,
+          "length": 77,
+          "shoulder": 58.5,
+          "sleeve": 26
+        },
+        "XL": {
+          "chest": 136,
+          "length": 79,
+          "shoulder": 61,
+          "sleeve": 27
+        },
+        "XXL": {
+          "chest": 142,
+          "length": 81,
+          "shoulder": 63.5,
+          "sleeve": 28
+        }
+      },
+      "measurementSource": "default grading — replace with the tech-pack measurements in scripts/build-garments.mjs",
+      "rig": {
+        "bones": [
+          "hips",
+          "chest",
+          "upperarm_L",
+          "upperarm_R"
+        ],
+        "bind": {
+          "shoulderL": [
+            0.185,
+            -0.04,
+            -0.005
+          ],
+          "shoulderR": [
+            -0.185,
+            -0.04,
+            -0.005
+          ],
+          "hipL": [
+            0.1,
+            -0.53,
+            0
+          ],
+          "hipR": [
+            -0.1,
+            -0.53,
+            0
+          ],
+          "armDirL": [
+            0.6156614753256583,
+            -0.788010753606722,
+            0
+          ],
+          "armDirR": [
+            -0.6156614753256583,
+            -0.788010753606722,
+            0
+          ]
+        }
+      },
+      "deformation": {
+        "morphs": {
+          "size_step": "one size per unit, M = 0",
+          "chest_out": "centimetres outward round the chest",
+          "waist_out": "centimetres outward round the waist and hem"
+        },
+        "sway": {
+          "stiffness": 140,
+          "damping": 0.55
+        }
+      }
+    }
+  },
+  "products": {
+    "dv-essential-tee-navy": {
+      "productId": "cmxf4yh93000pp9umpmk2ot4a",
+      "slug": "dv-essential-tee-navy",
+      "name": "DV Essential Tee — Navy",
+      "cut": "regular",
+      "colour": "#1f3a6e",
+      "glb": "/garments/dv-essential-tee-navy.glb",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "print": {
+        "artwork": "/fit3d/tee-print.png",
+        "placement": {
+          "offset": 0.28391167192429023,
+          "width": 0.14826498422712933,
+          "down": 0.23959938366718028,
+          "aspect": 2.32,
+          "from": "product video"
+        }
+      },
+      "materials": {
+        "outside": {
+          "baseColor": "#1f3a6e",
+          "roughness": "texture",
+          "normal": "texture"
+        },
+        "inside": {
+          "baseColor": "rgb(12,43,91)"
+        }
+      }
+    },
+    "dv-essential-tee-olive": {
+      "productId": "cmxf4yg5a000ip9um0z1timkn",
+      "slug": "dv-essential-tee-olive",
+      "name": "DV Essential Tee — Olive",
+      "cut": "regular",
+      "colour": "#5f7a3a",
+      "glb": "/garments/dv-essential-tee-olive.glb",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "print": {
+        "artwork": "/fit3d/tee-print.png",
+        "placement": {
+          "offset": 0.2927536231884058,
+          "width": 0.14202898550724638,
+          "down": 0.23646723646723647,
+          "aspect": 2.32,
+          "from": "product video"
+        }
+      },
+      "materials": {
+        "outside": {
+          "baseColor": "#5f7a3a",
+          "roughness": "texture",
+          "normal": "texture"
+        },
+        "inside": {
+          "baseColor": "rgb(46,54,37)"
+        }
+      }
+    },
+    "dv-essential-tee-maroon": {
+      "productId": "cmxf4yf75000bp9umoeajkvfk",
+      "slug": "dv-essential-tee-maroon",
+      "name": "DV Essential Tee — Maroon",
+      "cut": "regular",
+      "colour": "#7a1c2e",
+      "glb": "/garments/dv-essential-tee-maroon.glb",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "print": {
+        "artwork": "/fit3d/tee-print.png",
+        "placement": {
+          "offset": 0.2776073619631902,
+          "width": 0.1441717791411043,
+          "down": 0.2372093023255814,
+          "aspect": 2.32,
+          "from": "product video"
+        }
+      },
+      "materials": {
+        "outside": {
+          "baseColor": "#7a1c2e",
+          "roughness": "texture",
+          "normal": "texture"
+        },
+        "inside": {
+          "baseColor": "rgb(39,17,15)"
+        }
+      }
+    },
+    "dv-essential-tee-black": {
+      "productId": "cmxf4yds60004p9umq017n15u",
+      "slug": "dv-essential-tee-black",
+      "name": "DV Essential Tee — Black",
+      "cut": "regular",
+      "colour": "#111111",
+      "glb": "/garments/dv-essential-tee-black.glb",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "print": {
+        "artwork": "/fit3d/tee-print.png",
+        "placement": {
+          "offset": 0.28933333333333333,
+          "width": 0.14933333333333335,
+          "down": 0.24484181568088034,
+          "aspect": 2.32,
+          "from": "product video"
+        }
+      },
+      "materials": {
+        "outside": {
+          "baseColor": "#111111",
+          "roughness": "texture",
+          "normal": "texture"
+        },
+        "inside": {
+          "baseColor": "rgb(14,15,15)"
+        }
+      }
+    }
+  },
+  "unsupported": {}
+}
