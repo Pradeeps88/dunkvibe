@@ -23,3 +23,6 @@ Thumbs.db
 
 # Local deployment keys — never commit
 deploy.env
+
+# Angular build copied here for Vercel (see vercel.json)
+.vercel-web/

@@ -8,7 +8,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "prestart": "node scripts/env.mjs",
-    "prebuild": "node scripts/env.mjs"
+    "prebuild": "node scripts/env.mjs",
+    "postbuild": "node scripts/seo.mjs"
   },
   "private": true,
   "packageManager": "npm@11.21.3",
@@ -36,5 +37,8 @@
     "prettier": "^3.8.1",
     "tailwindcss": "^3.4.19",
     "typescript": "~6.0.2"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

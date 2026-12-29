@@ -43,6 +43,10 @@
         <span class="absolute -right-1.5 -top-1 h-1.5 w-1.5 rounded-full xl:hidden" [class]="clear() ? 'bg-white' : 'bg-brand-accent'" aria-hidden="true"></span>
       </a>
       <button (click)="search.set(!search())" aria-label="Search" class="transition hover:opacity-60"><dv-icon name="search" stroke="1.3" /></button>
+      <a routerLink="/wishlist" class="relative hidden transition hover:opacity-60 sm:block" [attr.aria-label]="'Wishlist' + (wish.count() ? ', ' + wish.count() + ' saved' : '')">
+        <dv-icon name="heart" stroke="1.3" />
+        @if (wish.count() > 0) { <span class="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-semibold" [class]="clear() ? 'bg-white text-black' : 'bg-brand text-white'">{{ wish.count() }}</span> }
+      </a>
       <dv-user-menu [light]="clear()" />
       @if (!auth.user() || auth.user()!.role === 'CUSTOMER') {
         <a routerLink="/cart" class="relative transition hover:opacity-60" aria-label="Cart">
@@ -95,6 +99,7 @@
         }
       </div>
     }
+    <a routerLink="/wishlist" class="mt-6 flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-neutral-100"><dv-icon name="heart" class="text-neutral-500" />Wishlist@if (wish.count()) { <span class="ml-auto text-xs text-neutral-500">{{ wish.count() }}</span> }</a>
     <div class="mt-auto space-y-2 border-t pt-6 text-sm">
       @if (auth.user()) { <button class="btn w-full" (click)="logout()"><dv-icon name="logout" /> Logout</button> }
       @else { <a routerLink="/login" class="btn w-full">Login / Sign up</a> }

@@ -26,12 +26,12 @@ const isLight = (hex: string) => { const n = parseInt(hex.slice(1), 16); return 
   template: `
     @if (video(); as v) {
       <div class="relative aspect-[3/4] w-full overflow-hidden bg-neutral-100" [class]="cls()">
-        <img [src]="src()" [alt]="p().name" loading="lazy" class="h-full w-full object-cover" />
+        <img [src]="src()" [alt]="p().name" [attr.loading]="eager() ? 'eager' : 'lazy'" class="h-full w-full object-cover" />
         <video #vid [src]="v" muted playsinline preload="none" aria-hidden="true" (playing)="visible.set(true)"
           class="absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ease-out" [class]="playing() && visible() ? 'opacity-100' : 'opacity-0'"></video>
       </div>
     } @else if (p().imageUrl) {
-      <img [src]="src()" [alt]="p().name" loading="lazy" class="aspect-[3/4] w-full bg-neutral-100 object-cover" [class]="cls()" />
+      <img [src]="src()" [alt]="p().name" [attr.loading]="eager() ? 'eager' : 'lazy'" class="aspect-[3/4] w-full bg-neutral-100 object-cover" [class]="cls()" />
     } @else {
       <div class="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden" [class]="cls()" [style.background]="bg()">
         <svg viewBox="0 0 100 100" class="w-[78%] drop-shadow-[0_20px_25px_rgba(0,0,0,0.25)]">
@@ -45,6 +45,8 @@ const isLight = (hex: string) => { const n = parseInt(hex.slice(1), 16); return 
 })
 export class ProductImage implements OnDestroy {
   readonly p = input.required<Pick<Product, 'name' | 'color' | 'imageUrl'>>();
+  /** The page's main photo: load it straight away. */
+  readonly eager = input(false);
   readonly cls = input('', { alias: 'imgClass' });
   readonly playing = input(false);
   readonly visible = signal(false);

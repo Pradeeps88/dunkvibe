@@ -5,6 +5,7 @@ import { RouteService } from '../core/route.service';
 import { lockScroll } from '../core/scroll-lock';
 import { Icon } from '../shared/icon';
 import { UrlPipe } from '../shared/url.pipe';
+import { WishlistService } from '../core/wishlist.service';
 import { ACCOUNT_NAV, initials } from '../shared/account-nav';
 import { UserMenu } from './user-menu';
 import { SearchPanel } from './search-panel';
@@ -29,6 +30,7 @@ export class Header {
   private readonly router = inject(Router);
   readonly nav = NAV.map(([label, href]) => ({ label, href, subs: SUBSECTIONS[slugFromHref(href)] as Sub[] | undefined, cat: slugFromHref(href) }));
   readonly accountNav = ACCOUNT_NAV;
+  readonly wish = inject(WishlistService);
   readonly initials = initials;
 
   readonly open = signal(false);
