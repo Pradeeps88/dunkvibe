@@ -14,7 +14,8 @@
   <name>DUNK VIBES API</name>
   <description>Store API: catalogue, accounts, cart, orders and payments, admin, recovery calls</description>
   <properties>
-    <java.version>21</java.version>
+    <java.version>25</java.version>
+    <lombok.version>1.18.40</lombok.version>
   </properties>
   <dependencies>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
